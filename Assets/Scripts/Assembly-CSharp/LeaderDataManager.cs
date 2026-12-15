@@ -10,7 +10,7 @@ public class LeaderDataManager : DataManager<LeaderData>
 		{
 			if (_instance == null)
 			{
-				string path = Path.Combine(SQSettings.CDN_URL, "Blueprints", "db_Leaders.json");
+				string path = Path.Combine("db_Leaders");
 				_instance = new LeaderDataManager(path);
 			}
 			return _instance;

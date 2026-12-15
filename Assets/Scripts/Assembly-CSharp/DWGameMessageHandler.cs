@@ -892,11 +892,7 @@ public class DWGameMessageHandler : Singleton<DWGameMessageHandler>
 					Singleton<DWGame>.Instance.SetGameState(GameState.EndGameWait);
 					yield return new WaitForSeconds(0.7f);
 					Singleton<DWGame>.Instance.SetGameState(GameState.P2Defeated);
-                    if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
-                    {
-                        Singleton<DWGame>.Instance.turnNumber = 0;
-                        Singleton<DWGame>.Instance.battleDuration = 0f;
-                    }
+					Singleton<KFFUpsightVGController>.Instance.KPIPVPBattleCompleted(KFFUpsightVGController.PVPWinCondition.Victory, true);
                 }
 			}
 		}
@@ -908,11 +904,7 @@ public class DWGameMessageHandler : Singleton<DWGameMessageHandler>
 				Singleton<DWGame>.Instance.SetGameState(GameState.EndGameWait);
 				yield return new WaitForSeconds(0.7f);
 				Singleton<DWGame>.Instance.SetGameState(GameState.P1Defeated);
-                if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
-                {
-                    Singleton<DWGame>.Instance.turnNumber = 0;
-                    Singleton<DWGame>.Instance.battleDuration = 0f;
-                }
+				Singleton<KFFUpsightVGController>.Instance.KPIPVPBattleCompleted(KFFUpsightVGController.PVPWinCondition.Victory, true);
             }
 		}
 		else if (currentState.IsP1Turn())

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Net;
 using MiniJSON;
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class VersionChecker : Singleton<VersionChecker>
 {
@@ -12,6 +13,8 @@ public class VersionChecker : Singleton<VersionChecker>
 	private bool mChecking;
 
 	private float mCheckTimer = -1f;
+
+	private long currentServerVersion = -1;
 
 	private void Update()
 	{
@@ -39,40 +42,32 @@ public class VersionChecker : Singleton<VersionChecker>
 
 	private IEnumerator CheckVersionCo(Action callbackWhenUpToDate)
 	{
-		//Skip version checking
-		mChecking = true;
-		Singleton<BusyIconPanelController>.Instance.Show();
-		mCheckTimer = TimeBetweenChecks;
-		mChecking = false;
-		Singleton<BusyIconPanelController>.Instance.Hide();
-		if (callbackWhenUpToDate != null)
-		{
-			callbackWhenUpToDate();
-		}
-		yield break;
-
 		mChecking = true;
 		Singleton<BusyIconPanelController>.Instance.Show();
 		int result = -1;
 		Dictionary<string, object> data = null;
 
-		using (TFWebClient client = new TFWebClient(null))
+		using (UnityWebRequest www = new UnityWebRequest(SQSettings.MANIFEST_URL, "GET"))
 		{
-			client.DownloadDataCompleted += delegate(object sender, DownloadDataCompletedEventArgs e)
+			www.downloadHandler = new DownloadHandlerBuffer();
+			www.SetRequestHeader("Content-Type", "application/json");
+			
+			www.SendWebRequest();
+
+			while (!www.isDone)
 			{
-				string json = SQContentPatcher.decodeZippedData(e.Result);
-				data = (Dictionary<string, object>)Json.Deserialize(json);
+				yield return null;
+			}
+
+			if (www.result == UnityWebRequest.Result.Success)
+			{
+				data = (Dictionary<string, object>)Json.Deserialize(www.downloadHandler.text);
 				result = 1;
-			};
-			client.NetworkError += delegate
+			}
+			else
 			{
 				result = 0;
-			};
-			client.DownloadDataAsync(new Uri(SQSettings.MANIFEST_URL), SQSettings.MANIFEST_URL);
-		}
-		while (result == -1)
-		{
-			yield return null;
+			}
 		}
 		Singleton<BusyIconPanelController>.Instance.Hide();
 		if (result == 0 || data == null || !data.ContainsKey("version"))
@@ -80,9 +75,16 @@ public class VersionChecker : Singleton<VersionChecker>
 			OnError(callbackWhenUpToDate);
 			yield break;
 		}
-		long serverVersion = (long)data["version"];
-		if (0 == 0 && serverVersion > SQContentPatcher.CurrentManifestVersion)
+		long newServerVersion = (long)data["version"];
+
+		if (currentServerVersion == -1)
 		{
+			currentServerVersion = newServerVersion;
+		}
+
+		if (newServerVersion > currentServerVersion)
+		{
+			Debug.Log("Server has a new version!");
 			Singleton<SimplePopupController>.Instance.ShowMessage(string.Empty, KFFLocalization.Get("!!NEW_GAME_DATA"), RestartGame);
 			yield break;
 		}

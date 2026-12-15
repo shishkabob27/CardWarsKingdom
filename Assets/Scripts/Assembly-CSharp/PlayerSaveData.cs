@@ -178,6 +178,8 @@ public class PlayerSaveData
 
 	public bool TownTiltCam;
 
+	public bool EveryPlayEnabled;
+
 	public List<BattleHistory> BattleHistoryList = new List<BattleHistory>();
 
 	public int PvpSpecialDomainNumber;
@@ -1362,20 +1364,30 @@ public class PlayerSaveData
 					if (dictionary.Count > 0 && dictionary.ContainsKey("fields"))
 					{
 						Dictionary<string, object> dictionary2 = (Dictionary<string, object>)dictionary["fields"];
-						if (dictionary2.Count > 0 && dictionary2.ContainsKey("level1"))
+						string key = "5424498w34tiowhtgoae0tu4iksdf4_4" + SessionManager.Instance.PlayerID + "650";
+						string hashSTRING2 = GetHashSTRING(SessionManager.Instance.PlayerID, key);
+						string text2 = Convert.ToString(dictionary2["handle"]);
+						if (!Singleton<PurchaseManager>.Instance.IsAmazon && hashSTRING2.ToLower() != text2.ToLower())
 						{
-							int num2 = Convert.ToInt32(dictionary2["level1"]);
-							_PaidHardCurrency = num2;
+							actionResult.success = false;
 						}
-						if (dictionary2.Count > 0 && dictionary2.ContainsKey("level2"))
+						else
 						{
-							int num3 = Convert.ToInt32(dictionary2["level2"]);
-							_FreeHardCurrency = num3;
-						}
-						if (dictionary2.Count > 0 && dictionary2.ContainsKey("level3"))
-						{
-							int num4 = Convert.ToInt32(dictionary2["level3"]);
-							CustomizationCurrency = num4;
+							if (dictionary2.Count > 0 && dictionary2.ContainsKey("level1"))
+							{
+								int num2 = Convert.ToInt32(dictionary2["level1"]);
+								_PaidHardCurrency = num2;
+							}
+							if (dictionary2.Count > 0 && dictionary2.ContainsKey("level2"))
+							{
+								int num3 = Convert.ToInt32(dictionary2["level2"]);
+								_FreeHardCurrency = num3;
+							}
+							if (dictionary2.Count > 0 && dictionary2.ContainsKey("level3"))
+							{
+								int num4 = Convert.ToInt32(dictionary2["level3"]);
+								CustomizationCurrency = num4;
+							}
 						}
 					}
 				}
@@ -1388,7 +1400,12 @@ public class PlayerSaveData
 				callback(actionResult);
 			}
 		};
-		theSession.Server.User_action(_PaidHardCurrency, _FreeHardCurrency, CustomizationCurrency, paid, free, 0, hashSTRING, handle, 0, eventName, Singleton<TBPvPManager>.Instance.CountryCode, callback2);
+		int misc = 0;
+		if (Singleton<PurchaseManager>.Instance.IsAmazon)
+		{
+			misc = 31415;
+		}
+		theSession.Server.User_action(_PaidHardCurrency, _FreeHardCurrency, CustomizationCurrency, paid, free, 0, hashSTRING, handle, misc, eventName, Singleton<TBPvPManager>.Instance.CountryCode, callback2);
 	}
 
 	public void ConsumeHardCurrency2(int amount, string eventName, ActionCallback callback)
@@ -1408,20 +1425,30 @@ public class PlayerSaveData
 					if (dictionary.Count > 0 && dictionary.ContainsKey("fields"))
 					{
 						Dictionary<string, object> dictionary2 = (Dictionary<string, object>)dictionary["fields"];
-						if (dictionary2.Count > 0 && dictionary2.ContainsKey("level1"))
+						string key = "5424498w34tiowhtgoae0tu4iksdf4_4" + SessionManager.Instance.PlayerID + "650";
+						string hashSTRING2 = GetHashSTRING(SessionManager.Instance.PlayerID, key);
+						string text2 = Convert.ToString(dictionary2["handle"]);
+						if (hashSTRING2.ToLower() != text2.ToLower())
 						{
-							int num3 = Convert.ToInt32(dictionary2["level1"]);
-							_PaidHardCurrency = num3;
+							actionResult.success = false;
 						}
-						if (dictionary2.Count > 0 && dictionary2.ContainsKey("level2"))
+						else
 						{
-							int num4 = Convert.ToInt32(dictionary2["level2"]);
-							_FreeHardCurrency = num4;
-						}
-						if (dictionary2.Count > 0 && dictionary2.ContainsKey("level3"))
-						{
-							int num5 = Convert.ToInt32(dictionary2["level3"]);
-							CustomizationCurrency = num5;
+							if (dictionary2.Count > 0 && dictionary2.ContainsKey("level1"))
+							{
+								int num3 = Convert.ToInt32(dictionary2["level1"]);
+								_PaidHardCurrency = num3;
+							}
+							if (dictionary2.Count > 0 && dictionary2.ContainsKey("level2"))
+							{
+								int num4 = Convert.ToInt32(dictionary2["level2"]);
+								_FreeHardCurrency = num4;
+							}
+							if (dictionary2.Count > 0 && dictionary2.ContainsKey("level3"))
+							{
+								int num5 = Convert.ToInt32(dictionary2["level3"]);
+								CustomizationCurrency = num5;
+							}
 						}
 					}
 				}

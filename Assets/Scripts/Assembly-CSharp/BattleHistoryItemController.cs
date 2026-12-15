@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Allies;
+using MiniJSON;
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class BattleHistoryItemController : UIStreamingGridListItem
 {
@@ -29,6 +31,10 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 
 	public GameObject ViewReplayButton;
 
+	public GameObject NoReplayAvailableText;
+
+	public GameObject InviteAlreadySentText;
+
 	public LeagueBadge OpponentBadge;
 
 	public UITexture opponentFlag;
@@ -45,7 +51,7 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 
 	private List<InventoryTile> mSpawnedTiles = new List<InventoryTile>();
 
-	private Dictionary<string, object> featuredVideo;
+	private string featuredVideo;
 
 	private bool mWaitingForInvite;
 
@@ -59,6 +65,9 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 
 	public override void Populate(object dataObj)
 	{
+		NoReplayAvailableText = gameObject.transform.Find("Buttons/Val_NoReplay").gameObject;
+		InviteAlreadySentText = gameObject.transform.Find("Buttons/Val_InviteSent").gameObject;
+
 		battleHistory = dataObj as BattleHistory;
 		opponentNameLabel.text = battleHistory.opponentName;
 		opponentMatchSeason.text = battleHistory.season;
@@ -122,11 +131,33 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 			OpponentBadge.PopulateOtherPlayerData(battleHistory.opponentName, data2.PortraitTexture, battleHistory.currentLeague, battleHistory.bestLeague, null);
 		}
 		RefreshInviteButton();
+		NoReplayAvailableText.SetActive(true);
 		ViewReplayButton.SetActive(false);
+		featuredVideo = null;
 		if (battleHistory.battleVideo != string.Empty)
 		{
-			featuredVideo = null;
-			string text = "/games/current/videos?client_id=7396cfa9e9b9c126e67bf9b8b4d13b85911767bd&videoHistoryTag=" + battleHistory.battleVideo;
+			StartCoroutine(FetchVideo());
+		}
+	}
+
+	IEnumerator FetchVideo(){
+		UnityWebRequest www = UnityWebRequest.Get("https://cardwarskingdom.com/api/everyplay/search/metadata?query=" + battleHistory.battleVideo);
+
+		www.SendWebRequest();
+
+		if (!www.isDone)
+		{
+			yield return null;
+		}
+
+		if(www.responseCode == 200)
+		{
+			//try to parse json
+			Dictionary<string, object> json = Json.Deserialize(www.downloadHandler.text) as Dictionary<string, object>;
+			if((bool)json["success"] == false) yield break;
+			featuredVideo = (string)json["url"];
+			NoReplayAvailableText.SetActive(false);
+			ViewReplayButton.SetActive(true);
 		}
 	}
 
@@ -134,10 +165,12 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 	{
 		if (BattleHistoryController.Instance.alliesList.Find((AllyData m) => m.Id == battleHistory.opponentId) != null || Singleton<PlayerInfoScript>.Instance.AlreadySentMatchHistoryInvite(battleHistory.opponentId))
 		{
+			InviteAlreadySentText.SetActive(true);
 			AddFriendButton.SetActive(false);
 		}
 		else
 		{
+			InviteAlreadySentText.SetActive(false);
 			AddFriendButton.SetActive(true);
 		}
 	}
@@ -255,8 +288,9 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 
 	public void viewVideo()
 	{
-		if (battleHistory != null && featuredVideo == null)
+		if (battleHistory != null && featuredVideo != null)
 		{
+			Application.OpenURL(featuredVideo);
 		}
 	}
 }

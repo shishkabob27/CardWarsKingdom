@@ -132,14 +132,7 @@ public class AndroidPermissions : MonoBehaviour
 
 	private void LoadNextScene()
 	{
-		if (KFFLODManager.IsLowEndDevice() || !MoviePlayer.NeedToPlayMovies)
-		{
-			DetachedSingleton<SceneFlowManager>.Instance.LoadVersionCheckSceneDirect();
-		}
-		else
-		{
-			DetachedSingleton<SceneFlowManager>.Instance.LoadBootVideoSceneDirect();
-		}
+		DetachedSingleton<SceneFlowManager>.Instance.LoadBootVideoSceneDirect();
 	}
 
 	private void ShowBreadCrumbWindow()

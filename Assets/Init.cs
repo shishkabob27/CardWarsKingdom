@@ -7,7 +7,7 @@ public class Init : MonoBehaviour {
 	int wait;
 
 	void Start(){
-		if (Application.platform == RuntimePlatform.Android) Application.targetFrameRate = 60;
+		if (Application.isMobilePlatform) Application.targetFrameRate = 60;
 		CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 		CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 	}
@@ -18,7 +18,7 @@ public class Init : MonoBehaviour {
 		return;
 		#endif
 		if (Application.isPlaying) wait++;
-		if (wait >= 60 || Application.platform != RuntimePlatform.Android) Proceed();
+		if (wait >= 60 || !Application.isMobilePlatform) Proceed();
 	}
 
 	void Proceed(){

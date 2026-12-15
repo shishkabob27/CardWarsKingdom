@@ -1216,16 +1216,15 @@ public class EvoScreenController : Singleton<EvoScreenController>
 	public IEnumerator LoadModelForPrepEvoCo(List<CreatureData> creatures, bool forEvo)
 	{
 		UnloadModel();
-		List<CreatureData> creatures2 = default(List<CreatureData>);
 		for (int i = 0; i < CreatureSpawnPoints.Length; i++)
 		{
 			Transform spawnPoint = CreatureSpawnPoints[i];
 			GameObject creatureObj = null;
-			yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(creatures[i], delegate(GameObject objData, Texture2D texture)
+			yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(creatures[i], delegate(UnityEngine.Object objData, Texture2D texture)
 			{
 				creatureObj = spawnPoint.InstantiateAsChild((GameObject)objData);
-				creatures2[i].SwapCreatureTexture(creatureObj, texture);
-				creatureObj.transform.localScale = PowerUpCreatureScale(creatures2[i].Height);
+				creatures[i].SwapCreatureTexture(creatureObj, texture);
+				creatureObj.transform.localScale = PowerUpCreatureScale(creatures[i].Height);
 				mCreatureModelInstances.Add(creatureObj);
 				if (i == 1)
 				{
@@ -1234,7 +1233,7 @@ public class EvoScreenController : Singleton<EvoScreenController>
 					{
 						PreviewMonitorRoot.SetActive(false);
 					}
-					if (!creatures2[i].AlreadyCollected)
+					if (!creatures[i].AlreadyCollected)
 					{
 						if (mQuestionVFXObj == null)
 						{
@@ -1290,15 +1289,14 @@ public class EvoScreenController : Singleton<EvoScreenController>
 		UnloadModel();
 		Transform spawnPoint = CreatureSpawnPoints[1];
 		GameObject creatureObj = null;
-		CreatureData creatureData2 = default(CreatureData);
-		yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(creatureData, delegate(GameObject objData, Texture2D texture)
+		yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(creatureData, delegate(UnityEngine.Object objData, Texture2D texture)
 		{
 			spawnPoint.transform.localRotation = Quaternion.Euler(new Vector3(0f, 180f, 0f));
 			spawnPoint.transform.localPosition = new Vector3(0f, -84f, 0f);
 			CreatureScalers[1].localPosition = new Vector3(214f, -209f, 0f);
 			creatureObj = spawnPoint.InstantiateAsChild((GameObject)objData);
-			creatureData2.SwapCreatureTexture(creatureObj, texture);
-			creatureObj.transform.localScale = PowerUpCreatureScale(creatureData2.Height);
+			creatureData.SwapCreatureTexture(creatureObj, texture);
+			creatureObj.transform.localScale = PowerUpCreatureScale(creatureData.Height);
 			mCreatureModelInstances = new List<GameObject>();
 			mCreatureModelInstances.Add(null);
 			mCreatureModelInstances.Add(creatureObj);
@@ -1603,6 +1601,7 @@ public class EvoScreenController : Singleton<EvoScreenController>
 			{
 				saveData.AddEvoMaterial(creatureData.TurnsIntoMaterial);
 			}
+			Singleton<PlayerInfoScript>.Instance.Save();
 			ShardSequenceRoot.SetActive(true);
 			for (int j = 0; j < ShardRewardMovers.Count; j++)
 			{

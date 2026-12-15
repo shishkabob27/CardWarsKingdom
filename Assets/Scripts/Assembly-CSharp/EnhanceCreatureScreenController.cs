@@ -422,6 +422,7 @@ public class EnhanceCreatureScreenController : Singleton<EnhanceCreatureScreenCo
 		}
 		else
 		{
+			SendKPIData(costToEnhance.ToString());
 			StartCoroutine(EnhanceSequence());
 			inventoryBar.UpdateInventoryCounter();
 		}
@@ -430,6 +431,29 @@ public class EnhanceCreatureScreenController : Singleton<EnhanceCreatureScreenCo
 	private void OnClickConfirmBuyGold()
 	{
 		Singleton<PlayerInfoScript>.Instance.BuyGold(mBuyingGoldPacks);
+	}
+
+	private void SendKPIData(string amount)
+	{
+		string upsightEvent = "Economy.CoinExit.Enchance";
+		Dictionary<string, object> dictionary = new Dictionary<string, object>();
+		dictionary.Add("cost", amount);
+		Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(upsightEvent, dictionary);
+		upsightEvent = "Creatures.Evolve";
+		string text = string.Empty;
+		InventoryTile[] array = mRecipeEvoMaterials;
+		foreach (InventoryTile inventoryTile in array)
+		{
+			if (inventoryTile != null)
+			{
+				text = ((!(text == string.Empty)) ? (text + ", " + inventoryTile.InventoryItem.EvoMaterial.ID) : inventoryTile.InventoryItem.EvoMaterial.ID);
+			}
+		}
+		dictionary.Clear();
+		dictionary.Add("creatureID", mEnhanceCreature.InventoryItem.Creature.ToString());
+		dictionary.Add("materialList", text);
+		Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(upsightEvent, dictionary);
+		Singleton<KFFUpsightVGController>.Instance.KPILaboratoryTracking(KFFUpsightVGController.LaboratoryTrackEvent.Evolve, mEnhanceCreature.InventoryItem.Creature);
 	}
 
 	private IEnumerator EnhanceSequence()
@@ -592,7 +616,7 @@ public class EnhanceCreatureScreenController : Singleton<EnhanceCreatureScreenCo
 	public IEnumerator LoadModelForPrepPowerUpCo()
 	{
 		UnloadModel();
-		yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(mEnhanceCreature.InventoryItem.Creature.Form, delegate(GameObject objData, Texture2D texture)
+		yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(mEnhanceCreature.InventoryItem.Creature.Form, delegate(Object objData, Texture2D texture)
 		{
 			CreatureSpawnPoint.transform.localRotation = Quaternion.Euler(new Vector3(0f, 180f, 0f));
 			mCreatureModelInstance = CreatureSpawnPoint.InstantiateAsChild((GameObject)objData);

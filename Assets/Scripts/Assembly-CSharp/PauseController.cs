@@ -196,15 +196,15 @@ public class PauseController : Singleton<PauseController>
 				Singleton<SLOTMusic>.Instance.PlayLoserMusic();
 				Singleton<BattleHudController>.Instance.EnemyThinkingObject.SetActive(false);
 				UICamera.UnlockInput();
-                if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
-                {
-                    Singleton<DWGame>.Instance.turnNumber = 0;
-                    Singleton<DWGame>.Instance.battleDuration = 0f;
-                }
+                Singleton<KFFUpsightVGController>.Instance.KPIPVPBattleCompleted(KFFUpsightVGController.PVPWinCondition.Victory, false);
                 Singleton<DWGame>.Instance.SetGameState(GameState.P1Defeated);
 			}
 			else
 			{
+				if (EveryplayController.Instance != null)
+				{
+					EveryplayController.Instance.StopRecording();
+				}
 				Singleton<PlayerInfoScript>.Instance.Save();
 				Singleton<SLOTMusic>.Instance.StopMusic(0.5f);
 				Singleton<ScreenFadeController>.Instance.ShowLoadScreen(delegate
@@ -216,6 +216,7 @@ public class PauseController : Singleton<PauseController>
 		else
 		{
 			Singleton<SLOTMusic>.Instance.StopMusic(0.5f);
+			Singleton<KFFUpsightVGController>.Instance.KPIBattleTrack(KFFUpsightVGController.BattleTrackProgress.QuestResult, KFFUpsightVGController.BattleTrackEvent.BattleQuit);
 			Singleton<ScreenFadeController>.Instance.ShowLoadScreen(delegate
 			{
 				StartCoroutine(ChangeScene());

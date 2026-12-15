@@ -544,8 +544,7 @@ public class HandCardController : Singleton<HandCardController>
 		{
 			yield return null;
 		}
-		CreatureItem creature2 = default(CreatureItem);
-		CardPrefabScript cardPrefab = mAllPlayerCards.Find((CardPrefabScript m) => m.Creature == creature2);
+		CardPrefabScript cardPrefab = mAllPlayerCards.Find((CardPrefabScript m) => m.Creature == creature);
 		if (cardPrefab != null)
 		{
 			yield return StartCoroutine(cardPrefab.ShowPlayAnim());
@@ -558,8 +557,7 @@ public class HandCardController : Singleton<HandCardController>
 		{
 			yield return null;
 		}
-		CardData card2 = default(CardData);
-		CardPrefabScript cardPrefab = mAllPlayerCards.Find((CardPrefabScript m) => m.Card == card2);
+		CardPrefabScript cardPrefab = mAllPlayerCards.Find((CardPrefabScript m) => m.Card == card);
 		if (cardPrefab != null)
 		{
 			yield return StartCoroutine(cardPrefab.ShowPlayAnim());
@@ -713,8 +711,7 @@ public class HandCardController : Singleton<HandCardController>
 	{
 		VOEvent voEvent = ((!card.IsLeaderCard) ? VOEvent.PlayCard : VOEvent.PlayLeaderCard);
 		Singleton<SLOTAudioManager>.Instance.TriggerVOEvent(Singleton<DWGame>.Instance.GetCharacter(PlayerType.Opponent), voEvent);
-		CardData card2 = default(CardData);
-		CardPrefabScript prefab = mOpponentCards.Find((CardPrefabScript match) => match.Card == card2 && !match.IsLeavingHand());
+		CardPrefabScript prefab = mOpponentCards.Find((CardPrefabScript match) => match.Card == card && !match.IsLeavingHand());
 		if (prefab != null)
 		{
 			yield return StartCoroutine(prefab.ShowOpponentPlayAnim(creatureTarget, 0f));
@@ -731,8 +728,7 @@ public class HandCardController : Singleton<HandCardController>
 		{
 			Singleton<SLOTAudioManager>.Instance.TriggerVOEvent(Singleton<DWGame>.Instance.GetCharacter(PlayerType.Opponent), VOEvent.PlayCreature, creature.Faction);
 		}
-		CreatureItem creature2 = default(CreatureItem);
-		CardPrefabScript prefab = mOpponentCreatureCards.Find((CardPrefabScript match) => match.Creature == creature2 && !match.IsLeavingHand());
+		CardPrefabScript prefab = mOpponentCreatureCards.Find((CardPrefabScript match) => match.Creature == creature && !match.IsLeavingHand());
 		if (!(prefab != null))
 		{
 			yield break;
@@ -757,8 +753,7 @@ public class HandCardController : Singleton<HandCardController>
 
 	public IEnumerator ShowUserCreaturePullAnim(CreatureItem creature, int laneIndex)
 	{
-		CreatureItem creature2 = default(CreatureItem);
-		CardPrefabScript prefab = mHandCreatureCards.Find((CardPrefabScript match) => match.Creature == creature2 && !match.IsLeavingHand());
+		CardPrefabScript prefab = mHandCreatureCards.Find((CardPrefabScript match) => match.Creature == creature && !match.IsLeavingHand());
 		if (!(prefab != null))
 		{
 			yield break;
