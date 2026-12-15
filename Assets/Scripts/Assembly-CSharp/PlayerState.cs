@@ -1006,7 +1006,21 @@ public class PlayerState
 				cWList.Add(lane.Creature);
 			}
 		}
+		//if their is only one creature than return it
+		if (cWList.Count == 1) return cWList[0];
+
+		if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+		{
+			//sort the list by stats
+			cWList.Sort((x, y) => GetTotalAttributeValue(y).CompareTo(GetTotalAttributeValue(x)));
+			return cWList[1];
+		}
 		return cWList.RandomItem();
+	}
+
+	private float GetTotalAttributeValue(CreatureState creature)
+	{
+		return creature.MaxHP - creature.HP + creature.STR + creature.DEF + creature.Damage + creature.DamageDealt;
 	}
 
 	public void Attack(CreatureState Attacker, CreatureState Target, AttackBase Base, AttackCause cause, float damageOverride = -1f)

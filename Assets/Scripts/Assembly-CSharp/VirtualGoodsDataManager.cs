@@ -10,7 +10,7 @@ public class VirtualGoodsDataManager : DataManager<VirtualGoods>
 		{
 			if (_instance == null)
 			{
-				string path = Path.Combine(SQSettings.CDN_URL, "Blueprints", "db_VirtualGoods.json");
+				string path = Path.Combine("db_VirtualGoods");
 				_instance = new VirtualGoodsDataManager(path);
 			}
 			return _instance;

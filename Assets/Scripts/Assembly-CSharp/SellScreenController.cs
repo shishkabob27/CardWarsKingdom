@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using CodeStage.AntiCheat.ObscuredTypes;
 using UnityEngine;
 
 public class SellScreenController : Singleton<SellScreenController>
@@ -36,9 +37,9 @@ public class SellScreenController : Singleton<SellScreenController>
 
 	private InventoryTile[] mFodderList = new InventoryTile[10];
 
-	private int mSoftSellPrice;
+	private ObscuredInt mSoftSellPrice;
 
-	private int mHardSellPrice;
+	private ObscuredInt mHardSellPrice;
 
 	private bool mShouldAutoRefreshCurrencyLabels = true;
 
@@ -57,6 +58,11 @@ public class SellScreenController : Singleton<SellScreenController>
 
 	public void Unload()
 	{
+		//hide sell prompt if it's shown
+		if (Singleton<SimplePopupController>.Instance.NoButton.gameObject.activeInHierarchy)
+		{
+			Singleton<SimplePopupController>.Instance.OnClickNo();
+		}
 		Singleton<MouseOrbitCamera>.Instance.CheckTiltCamSettingBeforeTutorial();
 		Singleton<TownHudController>.Instance.ReturnToTownView();
 		mItemGridDataSource.Clear();
@@ -291,6 +297,7 @@ public class SellScreenController : Singleton<SellScreenController>
 				dictionary.Clear();
 				dictionary.Add("creatureID", empty2);
 				dictionary.Add("amount", empty3);
+				Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(empty, dictionary);
 			}
 			else
 			{
@@ -313,6 +320,7 @@ public class SellScreenController : Singleton<SellScreenController>
 				dictionary.Add("ingredientID", text);
 				dictionary.Add("type", value5);
 				dictionary.Add("amount", empty3);
+				Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(empty, dictionary);
 			}
 			empty = "Goose.ItemSold";
 			dictionary.Clear();
@@ -322,11 +330,22 @@ public class SellScreenController : Singleton<SellScreenController>
 			dictionary.Add("oldHCBalance", value2);
 			dictionary.Add("oldSize", value3);
 			dictionary.Add("maxSize", value4);
+			Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(empty, dictionary);
 		}
 	}
 
 	public void ConfirmSell()
 	{
+		//check to make sure we are still in the sell screen
+		if (Singleton<MouseOrbitCamera>.Instance.CurrentBuilding == null) return;
+
+		//if we are not connected to the internet, just try to save
+		if (Application.internetReachability != NetworkReachability.ReachableViaCarrierDataNetwork && Application.internetReachability != NetworkReachability.ReachableViaLocalAreaNetwork)
+		{
+			Singleton<PlayerInfoScript>.Instance.Save();
+			return;
+		}
+		
 		SendKPITrack();
 		PlayerSaveData saveData = Singleton<PlayerInfoScript>.Instance.SaveData;
 		int softCurrency = saveData.SoftCurrency;

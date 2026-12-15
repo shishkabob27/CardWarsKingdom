@@ -10,7 +10,7 @@ public class PlayerTitleDataManager : DataManager<PlayerTitleData>
 		{
 			if (_instance == null)
 			{
-				string path = Path.Combine(SQSettings.CDN_URL, "Blueprints", "db_PlayerTitles.json");
+				string path = Path.Combine("db_PlayerTitles");
 				_instance = new PlayerTitleDataManager(path);
 			}
 			return _instance;

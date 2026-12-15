@@ -244,6 +244,13 @@ public class BattleIntroController : Singleton<BattleIntroController>
 		{
 			Singleton<BattleResultsController>.Instance.ShowVictory();
 		}
+		if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+		{
+			if (EveryplayController.Instance != null)
+			{
+				EveryplayController.Instance.StopRecording();
+			}
+		}
 	}
 
 	public void FinishIntro()

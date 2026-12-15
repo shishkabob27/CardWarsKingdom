@@ -22,6 +22,8 @@ namespace Multiplayer
 
 		public int losses;
 
+		public string playerid;
+
 		public LeaderboardData()
 		{
 		}

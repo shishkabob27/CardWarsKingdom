@@ -163,11 +163,8 @@ public class DWGame : Singleton<DWGame>
 
 	private void OnApplicationQuit()
 	{
-        if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
-        {
-			Instance.turnNumber = 0;
-			Instance.battleDuration = 0f;
-        }
+        Singleton<KFFUpsightVGController>.Instance.KPIPVPBattleCompleted(KFFUpsightVGController.PVPWinCondition.Victory, false);
+		Singleton<KFFUpsightVGController>.Instance.KPIBattleTrack(KFFUpsightVGController.BattleTrackProgress.QuestResult, KFFUpsightVGController.BattleTrackEvent.BattleSuspended);
     }
 
 	public void Setup()
@@ -671,6 +668,13 @@ public class DWGame : Singleton<DWGame>
 			{
 				Singleton<PlayerInfoScript>.Instance.Save();
 			}
+			else
+			{
+				if (EveryplayController.Instance != null)
+				{
+					EveryplayController.Instance.StartRecording();
+				}
+			}
 			break;
 		case GameState.WaitForIntro:
 			break;
@@ -923,6 +927,10 @@ public class DWGame : Singleton<DWGame>
 			{
 				SetGameState(GameState.WaitingResultSequence);
 				Singleton<PvpBattleResultsController>.Instance.ShowResultsSequence();
+				if (EveryplayController.Instance != null)
+				{
+					EveryplayController.Instance.StopRecording();
+				}
 			}
 			else
 			{
@@ -1031,12 +1039,17 @@ public class DWGame : Singleton<DWGame>
 				break;
 			case GameState.P1EndTurn:
 				turnStarted = false;
+				if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+				{
+					KPITurnTrack();
+				}
 				break;
 			case GameState.P1Defeated:
 			case GameState.P2Defeated:
 				if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode && turnStarted)
 				{
 					turnStarted = false;
+					KPITurnTrack();
 					turnDuration = 0f;
 					turnActions.Clear();
 				}
@@ -1220,7 +1233,7 @@ public class DWGame : Singleton<DWGame>
 			LeaderData CurrentCharacter = GetCharacter(i);
 			GameObject NewCharacter = null;
 			Transform tr = ((i != 0) ? Singleton<DWBattleLane>.Instance.P2CharacterPos : Singleton<DWBattleLane>.Instance.P1CharacterPos);
-			yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadLeaderResources(CurrentCharacter, delegate(GameObject loadedObjData)
+			yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadLeaderResources(CurrentCharacter, delegate(UnityEngine.Object loadedObjData)
 			{
 				//NewCharacter = SLOTGame.InstantiateFX(loadedObjData, tr.position, tr.rotation) as GameObject;
 				GameObject resource = Resources.Load("Characters/" + CurrentCharacter.Prefab + "/" + CurrentCharacter.Prefab, typeof(GameObject)) as GameObject;
@@ -1339,6 +1352,7 @@ public class DWGame : Singleton<DWGame>
 		}
 		if (inIntroBattle)
 		{
+			KPIPVPMatchStart();
 			Singleton<SLOTResourceManager>.Instance.StartAssetBundlePreload(SLOTResourceManager.PreloadBundlesPoint.IntroBattle);
 		}
 		else if (Singleton<TutorialController>.Instance.IsBlockActive("Q1"))
@@ -1359,6 +1373,57 @@ public class DWGame : Singleton<DWGame>
 			Singleton<DWBattleLane>.Instance.BoardHologram.SetActive(false);
 		}
 	}
+
+	private void KPIPVPMatchStart()
+	{
+		if (!Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+		{
+			return;
+		}
+		string upsightEvent = "Multiplayer.PvPMatch.Start";
+		string value = UserLoadout.Leader.ToString();
+		string matchId = Singleton<PlayerInfoScript>.Instance.PvPData.MatchId;
+		Dictionary<string, object> dictionary = new Dictionary<string, object>();
+		dictionary.Add("leaderID", value);
+		dictionary.Add("matchID", matchId);
+		int num = 1;
+		foreach (InventorySlotItem item in UserLoadout.CreatureSet)
+		{
+			string empty = string.Empty;
+			if (item != null && item.Creature != null)
+			{
+				string key = "creature0" + num;
+				empty = item.Creature.ToString() + ", " + item.Creature.Level + ", " + item.Creature.StarRating;
+				dictionary.Add(key, empty);
+				num++;
+			}
+		}
+		Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(upsightEvent, dictionary);
+	}
+
+	private void KPITurnTrack()
+	{
+		if (!Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+		{
+			return;
+		}
+		string upsightEvent = "Multiplayer.PvPMatch.TurnCompleted";
+		string matchId = Singleton<PlayerInfoScript>.Instance.PvPData.MatchId;
+		string value = turnNumber.ToString();
+		string value2 = turnDuration.ToString();
+		string text = string.Empty;
+		Dictionary<string, object> dictionary = new Dictionary<string, object>();
+		dictionary.Add("turnNumber", value);
+		dictionary.Add("matchID", matchId);
+		dictionary.Add("turnDuration", value2);
+		dictionary.Add("actionTaken", text);
+		foreach (TurnActions turnAction in turnActions)
+		{
+			text = ((!(text == string.Empty)) ? (text + ", " + turnAction) : turnAction.ToString());
+		}
+		Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(upsightEvent, dictionary);
+	}
+
 	public IEnumerator RestoreCreatureObjectsPool()
 	{
 		List<CreatureItem> toRepool = new List<CreatureItem>();
@@ -1407,7 +1472,7 @@ public class DWGame : Singleton<DWGame>
 		}
 		Object objData = null;
 		Texture2D tex = null;
-		yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(creature.Form, delegate(GameObject loadedObjData, Texture2D loadedTexture)
+		yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadCreatureResources(creature.Form, delegate(UnityEngine.Object loadedObjData, Texture2D loadedTexture)
 		{
 			objData = loadedObjData;
 			tex = loadedTexture;

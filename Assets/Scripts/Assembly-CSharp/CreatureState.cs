@@ -1466,6 +1466,11 @@ public class CreatureState
 			flag = false;
 		}
 		gameMessage.IsCritical = flag;
+		//if attack is caused by berserk and we are in multiplayer mode, set critical to false
+		if (cause == AttackCause.Berserk && Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+		{
+			gameMessage.IsCritical = false;
+		}
 		Owner.Game.AddMessage(gameMessage);
 		DamageDealt += (int)num;
 		float hPPct = Target.HPPct;

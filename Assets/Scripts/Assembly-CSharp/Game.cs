@@ -357,7 +357,7 @@ public class Game
 	{
 		if (gameFile != null)
 		{
-			Debug.Log("Game.SaveLocally: " + json_gamestate);
+			Debug.Log("Game.SaveLocally;");
 			GameCrypto.EncryptAndSave(gameFile, json_gamestate);
 		}
 	}

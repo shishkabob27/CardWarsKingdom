@@ -28,8 +28,6 @@ public class FrontEndPIPController : Singleton<FrontEndPIPController>
 
 	private IEnumerator LoadModelsCo(LeaderData[] leaders, UIWidget[] iconPortraits)
 	{
-		LeaderData[] leaders2 = default(LeaderData[]);
-		UIWidget[] iconPortraits2 = default(UIWidget[]);
 		for (int i = 0; i < leaders.Length; i++)
 		{
 			if (Leaders[i] == leaders[i])
@@ -43,17 +41,15 @@ public class FrontEndPIPController : Singleton<FrontEndPIPController>
 				PIPs[i].ShowPortrait(false);
 				continue;
 			}
-			yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadLeaderResources(leaders[i], delegate(GameObject loadedObjData)
+			yield return StartCoroutine(Singleton<SLOTResourceManager>.Instance.LoadLeaderResources(leaders[i], delegate(UnityEngine.Object loadedObjData)
 			{
 				mLeaderModelInstances[i] = CharacterSpawnPoints[i].InstantiateAsChild(loadedObjData as GameObject);
 				mLeaderModelInstances[i].ChangeLayer(CharacterSpawnPoints[i].gameObject.layer);
 				BattleCharacterAnimState component = mLeaderModelInstances[i].GetComponent<BattleCharacterAnimState>();
-				UnityEngine.Debug.Log(component.gameObject);
 				component.player = i;
 				component.Init(leaders[i]);
 				PIPs[i].Init(i, leaders[i], CharacterSpawnPoints[i].gameObject, iconPortraits[i]);
 				PIPs[i].ShowPortrait(true);
-				//Leaders[i] = leaders2[i];
 			}));
 		}
 	}

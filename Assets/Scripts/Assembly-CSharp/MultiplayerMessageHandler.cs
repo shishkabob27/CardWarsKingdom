@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using CodeStage.AntiCheat.ObscuredTypes;
 using MiniJSON;
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 {
@@ -24,7 +26,8 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 		PingReturn,
 		QuickChat,
 		Quitting,
-		Unset
+		Unset,
+		MismatchError
 	}
 
 	private enum JoinStatusEnum
@@ -165,6 +168,10 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 
 	private bool mAcceptMatchResponseReceived;
 
+	public float opponentTurnTime = 0f;
+
+	public const float timerMismatch = 100f;
+
 	public bool InBattle
 	{
 		get
@@ -212,16 +219,43 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 	{
 		if (!DetachedSingleton<SceneFlowManager>.Instance.InBattleScene() && Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
 		{
+			string upsightEvent = "Multiplayer.MatchSynchronization.Failure";
+			string value = "0";
 			if (Singleton<PVPPrepScreenController>.Instance.matchFound)
 			{
+				value = Singleton<PVPPrepScreenController>.Instance.syncTime.ToString();
 				Singleton<PVPPrepScreenController>.Instance.syncTime = 0f;
 				Singleton<PVPPrepScreenController>.Instance.matchFound = false;
 			}
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("searchDuration", value);
+			dictionary.Add("reason", reason);
+			Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(upsightEvent, dictionary);
 		}
 	}
 
 	private void Update()
 	{
+		/*
+		if (InBattle)
+		{
+			if (!Singleton<DWGame>.Instance.GetCurrentGameState().IsP1Turn() && !mOpponentLeft && !mOpponentLeftError)
+			{
+				opponentTurnTime += Time.deltaTime;
+			}
+			else
+			{
+				opponentTurnTime = 0f;
+			}
+		}
+
+		//if opponent has not responded in a certain amount of seconds, cancel the match
+		if (opponentTurnTime > timerMismatch)
+		{
+			SendMismatchError();
+		}
+		*/
+
 		if (mRestartMatchmakingTimeout > 0f)
 		{
 			mRestartMatchmakingTimeout -= Time.deltaTime;
@@ -488,10 +522,17 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 		{
 			jsonDict = new Dictionary<string, object>();
 		}
+		Dictionary<string, object> debuggamestate = null; //BuildGameStateDict();
+		if (debuggamestate != null)
+		{
+			jsonDict["DebugStateCheck"] = debuggamestate;
+		}
 		string message = SerializeDictionary(jsonDict, messageType);
 		mWaitingAck = true;
 		Singleton<BusyIconPanelController>.Instance.Show();
 		Singleton<OnlinePvPManager>.Instance.SendMessage(message);
+		currentMatchData.Add("{\"Type\":\"S\", \"Time\":" + UnityExtensions.UnixTimestamp(DateTime.UtcNow) + "}");
+		currentMatchData.Add(message);
 	}
 
 	private void SendChatBasedMessage(MessageTypeEnum messageType, string playerName, string playerID, Dictionary<string, object> jsonDict = null)
@@ -561,6 +602,8 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 
 	public void ReceiveMessage(string jsonString)
 	{
+		currentMatchData.Add("{\"Type\":\"R\", \"Time\":" + UnityExtensions.UnixTimestamp(DateTime.UtcNow) + "}");
+		currentMatchData.Add(jsonString);
 		Dictionary<string, object> dictionary = (Dictionary<string, object>)Json.Deserialize(jsonString);
 		switch (Convert.ToInt32(dictionary["Type"]))
 		{
@@ -584,6 +627,9 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 			break;
 		case 14:
 			ReceiveQuitMessage();
+			break;
+		case 16:
+			ReceiveMismatchMessage();
 			break;
 		}
 	}
@@ -625,6 +671,43 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 				break;
 			}
 		}
+	}
+
+	List<object> currentMatchData = new List<object>();
+
+	void ClearCurrentMatchData()
+	{
+		currentMatchData.Clear();
+	}
+
+	void SendMatchToServer()
+	{
+		StartCoroutine(SendMatchToServerCo());
+	}
+
+	IEnumerator SendMatchToServerCo()
+	{
+		if (currentMatchData.Count == 0) yield break;
+		using (UnityWebRequest www = new UnityWebRequest(SQSettings.SERVER_URL + "analytics/pvpmatch", "POST"))
+		{
+			www.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(Json.Serialize(currentMatchData)));
+
+			www.SetRequestHeader("Content-Type", "application/json");
+			www.SetRequestHeader("player-id", Singleton<PlayerInfoScript>.Instance.GetPlayerCode());
+			try
+			{
+				www.SetRequestHeader("match-id", Singleton<PlayerInfoScript>.Instance.PvPData.OpponentID + "_" + UnityExtensions.UnixTimestamp(DateTime.UtcNow));
+			}
+			catch{}
+
+			www.SendWebRequest();
+
+			while (!www.isDone)
+			{
+				yield return null;
+			}
+		}
+		ClearCurrentMatchData();
 	}
 
 	private void Reset()
@@ -741,10 +824,28 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 	{
 		if (mJoinStatus == JoinStatusEnum.NotJoined && !mCancelingMatchmaking && !mRestartingMatchmaking)
 		{
-            if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode) Singleton<PVPPrepScreenController>.Instance.matchFound = true;
+            KPIMatchFound();
             mRestartMatchmakingTimeout = 30f;
 			mJoinStatus = (amIPrimary ? JoinStatusEnum.JoinedAsHost : JoinStatusEnum.JoinedAsClient);
 			Singleton<PVPPrepScreenController>.Instance.OnConnectionComplete(amIPrimary);
+		}
+	}
+
+	private void KPIMatchFound()
+	{
+		if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+		{
+			Singleton<PVPPrepScreenController>.Instance.matchFound = true;
+			string upsightEvent = "Multiplayer.PvPSearch.Found";
+			string value = Singleton<PlayerInfoScript>.Instance.RankData.Level.ToString();
+			string playerRank = Singleton<PlayerInfoScript>.Instance.PvPData.PlayerRank;
+			string text = Singleton<PlayerInfoScript>.Instance.PvPData.OpponentLevel.ToString();
+			string value2 = (30f - mRestartMatchmakingTimeout).ToString();
+			Dictionary<string, object> dictionary = new Dictionary<string, object>();
+			dictionary.Add("playerRank", value);
+			dictionary.Add("progression", playerRank);
+			dictionary.Add("searchDuration", value2);
+			Singleton<KFFUpsightVGController>.Instance.RecordCustomEvent(upsightEvent, dictionary);
 		}
 	}
 
@@ -1160,6 +1261,8 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 				List<string> list = FindGameStateMismatches(queuedAction.DebugStateDict);
 				foreach (string item in list)
 				{
+					UnityEngine.Debug.LogWarning("GameState Mismatch: "+ item.ToString());
+					SendMismatchError();
 				}
 			}
 			Singleton<DWGame>.Instance.SetTargetByLane(PlayerType.Opponent, queuedAction.TargetLaneIndex);
@@ -1167,6 +1270,66 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 		}
 		return null;
 	}
+
+	public void SendMismatchError()
+	{
+		return; //Disabled for now
+		SendMessage(MessageTypeEnum.MismatchError, null);
+		mNeedToDetectDisconnect = false;
+		if (mInBattle)
+		{
+			mQuittingMatch = true;
+			ReceiveMismatchMessage();
+		}
+		mInBattle = false;
+	}
+
+	public void ReceiveMismatchMessage()
+	{
+		return; //Disabled for now
+		//show error message
+		EndGameAtDisconnect();
+		Singleton<SimplePopupController>.Instance.ShowMessage(string.Empty, "A PVP error has occurred, Returning to town.", ConfirmMismatchError, SimplePopupController.PopupPriority.PvpError);
+	}
+
+	public void ConfirmMismatchError()
+	{
+		if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
+        {
+            Singleton<DWGame>.Instance.turnNumber = 0;
+            Singleton<DWGame>.Instance.battleDuration = 0f;
+        }
+		Singleton<DWGame>.Instance.SetGameState(GameState.P2Defeated);
+		Singleton<BusyIconPanelController>.Instance.Hide();
+		Singleton<OnlinePvPManager>.Instance.LeaveGame();
+		Singleton<BattleHudController>.Instance.EnemyThinkingObject.SetActive(false);
+		Singleton<CreatureInfoPopup>.Instance.HideIfShowing();
+		Singleton<HandCardController>.Instance.CancelCardDrag();
+		Singleton<DWBattleLane>.Instance.CancelDragAttack();
+		Singleton<HandCardController>.Instance.UnzoomCard();
+		Singleton<BattleHudController>.Instance.CloseLeaderPopupIfShowing();
+		Singleton<DWBattleLane>.Instance.EndFreeCam();
+		Singleton<PauseController>.Instance.HideIfShowing();
+		Singleton<PauseController>.Instance.HideButton();
+		Singleton<QuickMessageController>.Instance.HideIfShowing();
+		Singleton<QuickMessageController>.Instance.HideButton();
+		Singleton<DWGame>.Instance.StopMultiplayerTimer();
+		Singleton<BattleHudController>.Instance.ClearPvpTimer(false);
+		mWaitingAck = false;
+		mInReconnectTry = false;
+		mRetryTimeout = -1f;
+		mInBattle = false;
+		mEnteringFriendMatch = null;
+		ResetAllyMatchWatch();
+		//delete latest match
+		//Singleton<PlayerInfoScript>.Instance.SaveData.BattleHistoryList.RemoveAt(0);
+		//save game
+		Singleton<PlayerInfoScript>.Instance.Save();
+		UICamera.ForceUnlockInput();
+		DetachedSingleton<SceneFlowManager>.Instance.LoadFrontEndScene();
+	}
+
+
 
 	public void SendCreaturePlay(CreatureItem creature, int laneIndex)
 	{
@@ -1291,17 +1454,18 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 
 	private void ReceiveLeaveGame()
 	{
+		if (Singleton<DWGame>.Instance.turnDuration >= timerMismatch)
+		{
+			ReceiveDisconnect();
+			return;
+		}
 		EndGameAtDisconnect();
 		Singleton<SimplePopupController>.Instance.ShowMessage(string.Empty, KFFLocalization.Get("!!OPPONENT_LEFT"), ConfirmOpponentLeft, SimplePopupController.PopupPriority.PvpError);
 	}
 
 	private void ConfirmOpponentLeft()
 	{
-        if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
-        {
-            Singleton<DWGame>.Instance.turnNumber = 0;
-            Singleton<DWGame>.Instance.battleDuration = 0f;
-        }
+        Singleton<KFFUpsightVGController>.Instance.KPIPVPBattleCompleted(KFFUpsightVGController.PVPWinCondition.Victory, true);
         Singleton<DWGameMessageHandler>.Instance.RegisterPlayerWin();
 		Singleton<SLOTMusic>.Instance.PlayVictoryMusic();
 		Singleton<DWGame>.Instance.SetGameState(GameState.P2Defeated);
@@ -1316,11 +1480,7 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 
 	private void ConfirmConnectionLost()
 	{
-        if (Singleton<PlayerInfoScript>.Instance.StateData.MultiplayerMode)
-        {
-            Singleton<DWGame>.Instance.turnNumber = 0;
-            Singleton<DWGame>.Instance.battleDuration = 0f;
-        }
+        Singleton<KFFUpsightVGController>.Instance.KPIPVPBattleCompleted(KFFUpsightVGController.PVPWinCondition.Victory, false);
         Singleton<DWGameMessageHandler>.Instance.RegisterPlayerLoss();
 		Singleton<SLOTMusic>.Instance.PlayLoserMusic();
 		Singleton<DWGame>.Instance.SetGameState(GameState.P1Defeated);
@@ -1357,6 +1517,7 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 		mInBattle = false;
 		mEnteringFriendMatch = null;
 		ResetAllyMatchWatch();
+		SendMatchToServer();
 	}
 
 	public bool CheckPlayerLeft()
@@ -1401,6 +1562,8 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 
 	private Dictionary<string, object> BuildGameStateDict()
 	{
+		//make sure user is in game
+		if (!DetachedSingleton<SceneFlowManager>.Instance.InBattleScene()) return null;
 		BoardState currentBoardState = Singleton<DWGame>.Instance.CurrentBoardState;
 		Dictionary<string, object> dictionary = new Dictionary<string, object>();
 		dictionary["MyHand"] = BuildCardList(currentBoardState.GetPlayerState(PlayerType.User).Hand);

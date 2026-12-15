@@ -214,7 +214,7 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 
 	public bool IsFacebookLogin()
 	{
-		return false;
+		return (KFFSocialManager.Status_FB & KFFSocialManager.APIStatus.LOGGEDIN) == KFFSocialManager.APIStatus.LOGGEDIN;
 	}
 
 	public string GetPlayerCode()
@@ -290,17 +290,27 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 
 	private void OnEnable()
 	{
+		Debug.Log("Facebook_d : OnEnable");
 		SessionManager instance = SessionManager.Instance;
 		instance.OnUserLoginFail += OnUserLoginFail;
+		KFFSocialManager.FB_LoginSuccessfulEvent += FB_LoginSuccessful;
+		KFFSocialManager.FB_LoginExistingEvent += FB_LoginSuccessful;
+		KFFSocialManager.FB_LoginUserCancelEvent += FB_LoginCancel;
+		KFFSocialManager.FB_LoginFailEvent += FB_LoginFail;
 	}
 
 	private void OnDisable()
 	{
+		Debug.Log("Facebook_d : OnDisable");
 		SessionManager instance = SessionManager.Instance;
 		if (instance != null)
 		{
 			instance.OnUserLoginFail -= OnUserLoginFail;
 		}
+		KFFSocialManager.FB_LoginSuccessfulEvent -= FB_LoginSuccessful;
+		KFFSocialManager.FB_LoginExistingEvent -= FB_LoginSuccessful;
+		KFFSocialManager.FB_LoginUserCancelEvent -= FB_LoginCancel;
+		KFFSocialManager.FB_LoginFailEvent -= FB_LoginFail;
 	}
 
 	private void Awake()
@@ -476,19 +486,92 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		ResetPlayerName();
 	}
 
-	public void Login()
+	private void FB_LoginSuccessful()
 	{
+		Debug.Log("Facebook_d : FB_LoginSuccessful");
+		DoLogin(true);
+	}
+
+	private void FB_LoginExisting()
+	{
+		Debug.Log("Facebook_d : FB_LoginExisting");
+		DoLogin(true);
+	}
+
+	private void FB_LoginFail(string err)
+	{
+		Debug.LogError("Facebook_d : FB_LoginFail");
+		OnUserLoginFail();
+	}
+
+	private void FB_LoginCancel()
+	{
+		Debug.Log("Facebook_d : FB_LoginCancel");
+		if (this.OnFBLoginCancel != null)
+		{
+			this.OnFBLoginCancel();
+			return;
+		}
+		if (Singleton<KFFSocialManager>.Instance.FB_isPreviousLogin())
+		{
+			Login();
+			return;
+		}
+		Singleton<KFFSocialManager>.Instance.FB_ResetId();
 		DoLogin();
 	}
 
-	public void DoLogin()
+	public void FB_Connect()
+	{
+		Debug.Log("Facebook_d : FB_Connect");
+		Singleton<KFFSocialManager>.Instance.FB_SaveIdToLocalFile();
+		SessionManager.Instance.theSession.ReloadGame();
+	}
+
+	public void FB_Logout()
+	{
+		Debug.Log("Facebook_d : FB_Logout");
+		Singleton<KFFSocialManager>.Instance.FB_Logout();
+		Singleton<KFFSocialManager>.Instance.FB_ResetId();
+		Logout(true);
+		SessionManager.Instance.theSession.ReloadGame();
+	}
+
+	public void Login(bool forceGuestLogin = false)
+	{
+		DebugCheckResetUser();
+		Debug.Log("Facebook_d : PlayerInfo script: Login foceGuestLogin : " + forceGuestLogin);
+		if (!forceGuestLogin && Singleton<KFFSocialManager>.Instance.FB_LoadIdFromLocalFile() != null)
+		{
+			Debug.Log("Facebook_d : file found");
+			Singleton<KFFSocialManager>.Instance.FB_Login();
+		}
+		else
+		{
+			Debug.Log("Facebook_d : file NOT found");
+			DoLogin();
+		}
+	}
+
+	public void DebugCheckResetUser()
+	{
+	}
+
+	public void DoLogin(bool doFacebookLogin = false)
 	{
 		if (!LoginAttempted)
 		{
 			LoginAttempted = true;
 			SessionManager instance = SessionManager.Instance;
 			instance.OnReadyCallback = crooz_LoginToCompassHelp;
-			instance.Login(false, null, SaveData.PlayerName);
+			if (!doFacebookLogin)
+			{
+				instance.Login(false, null, SaveData.PlayerName);
+			}
+			else
+			{
+				instance.Login(true, Singleton<KFFSocialManager>.Instance.FBUser.accessToken.TokenString, SaveData.PlayerName);
+			}
 		}
 	}
 
@@ -599,6 +682,7 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		stringBuilder.Append(MakeJS("PvpMatchStarted", SaveData.RankedPvpMatchStarted) + ",");
 		stringBuilder.Append(MakeJS("Zxcvbnm", SaveData.PvpSpecialDomainNumber) + ",");
 		stringBuilder.Append(MakeJS("TownTiltCam", SaveData.TownTiltCam) + ",");
+		stringBuilder.Append(MakeJS("EveryPlayEnabled", SaveData.EveryPlayEnabled) + ",");
 		stringBuilder.Append(MakeJS("InviteCodeRedeemed", SaveData.InviteCodeRedeemed) + ",");
 		stringBuilder.Append(MakeJS("CDExpeditionSlots", SaveData.ExpeditionSlots) + ",");
 		stringBuilder.Append(MakeJS("DateOfBirth", SaveData.DateOfBirth) + ",");
@@ -792,6 +876,7 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 			SaveData.PlayedFirstBattleInPvpSeason = TFUtils.LoadBool(dictionary, "PvpPlayed", false);
 			SaveData.RankedPvpMatchStarted = TFUtils.LoadBool(dictionary, "PvpMatchStarted", false);
 			SaveData.TownTiltCam = TFUtils.LoadBool(dictionary, "TownTiltCam", true);
+			SaveData.EveryPlayEnabled = TFUtils.LoadBool(dictionary, "EveryPlayEnabled", true);
 			SaveData.PvpSpecialDomainNumber = TFUtils.LoadInt(dictionary, "Zxcvbnm", 0);
 			SaveData.ChatSpecialDomainNumber = TFUtils.LoadInt(dictionary, "InviteGroup", 0);
 			SaveData.InviteCodeRedeemed = TFUtils.LoadBool(dictionary, "InviteCodeRedeemed", false);
@@ -2172,7 +2257,7 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 			}
 			catch
 			{
-				Singleton<PlayerInfoScript>.Instance.InitNewSaveFile();
+				Singleton<SimplePopupController>.Instance.ShowMessage("Save Error", "There was an error loading your save. Would you like to try again?", true);
 			}
 		}
 		else

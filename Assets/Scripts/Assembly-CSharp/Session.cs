@@ -276,7 +276,7 @@ public class Session
 		CookieContainer cookies = new CookieContainer();
 		server = new SQServer(cookies);
 		webFileServer = new SQWebFileServer(cookies);
-		auth = new SQAuth();
+		auth = new SQAuth(Application.platform);
 		this.currentVersion = currentVersion;
 		OnInit();
 		authorizing.OnEnter(this, doFacebookLogin, fbAccessToken);
@@ -577,7 +577,7 @@ public class Session
 			if (status == HttpStatusCode.OK)
 			{
 				Dictionary<string, object> dictionary = (Dictionary<string, object>)data["data"];
-				DateTime serverTime = DateTime.ParseExact(dictionary["server_time"].ToString(), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+				DateTime serverTime = DateTime.Parse(dictionary["server_time"].ToString());
 				TFUtils.UpdateServerTime(serverTime);
 			}
 		};

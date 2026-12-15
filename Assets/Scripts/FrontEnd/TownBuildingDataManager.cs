@@ -1,0 +1,24 @@
+using System.IO;
+
+public class TownBuildingDataManager : DataManager<TownBuildingData>
+{
+	private static TownBuildingDataManager _instance;
+
+	public static TownBuildingDataManager Instance
+	{
+		get
+		{
+			if (_instance == null)
+			{
+				string path = Path.Combine("db_TownBuildings");
+				_instance = new TownBuildingDataManager(path);
+			}
+			return _instance;
+		}
+	}
+
+	public TownBuildingDataManager(string path)
+	{
+		base.FilePath = path;
+	}
+}

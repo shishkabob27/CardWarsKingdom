@@ -488,14 +488,24 @@ public class SLOTGame : Singleton<SLOTGame>
 		}
 	}
 
-	public static GameObject InstantiateFX(UnityEngine.Object original)
+	public static UnityEngine.Object InstantiateFX(UnityEngine.Object original)
 	{
-		return Instantiate(original) as GameObject;
+		UnityEngine.Object @object = UnityEngine.Object.Instantiate(original);
+		if (@object != null)
+		{
+			OnInstantiate(@object);
+		}
+		return @object;
 	}
 
-	public static GameObject InstantiateFX(UnityEngine.Object original, Vector3 position, Quaternion rotation)
+	public static UnityEngine.Object InstantiateFX(UnityEngine.Object original, Vector3 position, Quaternion rotation)
 	{
-		return Instantiate(original, position, rotation) as GameObject;
+		UnityEngine.Object @object = UnityEngine.Object.Instantiate(original, position, rotation);
+		if (@object != null)
+		{
+			OnInstantiate(@object);
+		}
+		return @object;
 	}
 
 	private static void OnInstantiate(UnityEngine.Object clone)

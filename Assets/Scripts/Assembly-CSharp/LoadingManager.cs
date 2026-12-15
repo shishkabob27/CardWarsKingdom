@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using MiniJSON;
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class LoadingManager : Singleton<LoadingManager>
 {
@@ -12,9 +14,61 @@ public class LoadingManager : Singleton<LoadingManager>
 
 	private List<IDataManager> LoadableList = new List<IDataManager>();
 
+	public Dictionary<string, string> Databases = new Dictionary<string, string>();
+
 	private void Start()
 	{
 		SQSettings.Init();
+
+		//Fetch blueprints
+		StartCoroutine(FetchBlueprintsCo());
+	}
+
+	IEnumerator FetchBlueprintsCo()
+	{
+		using (UnityWebRequest www = new UnityWebRequest(SQSettings.CDN_URL + "blueprints", "GET"))
+		{
+			www.downloadHandler = new DownloadHandlerBuffer();
+			www.SetRequestHeader("Content-Type", "application/json");
+			
+			www.SendWebRequest();
+
+			while (!www.isDone)
+			{
+				yield return null;
+			}
+
+			if (www.result != UnityWebRequest.Result.Success)
+			{
+				Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FAILED"), "Database was not fetched correctly, please restart the game." , Application.Quit, null);
+				Debug.LogError("Blueprint download failed: " + www.responseCode);
+				yield break;
+			}
+
+			Debug.Log("Blueprint download complete. Response Code: " + www.responseCode + " Size: " + www.downloadHandler.data.Length);
+			List<object> list = (List<object>)Json.Deserialize(www.downloadHandler.text);
+			
+			foreach (object item in list){
+				Dictionary<string, object> dict = (Dictionary<string, object>)item;
+				Databases.Add((string)dict["name"], (string)dict["data"]);
+			}
+
+			//sanity check
+			//check if db_TownSchedule exists
+			if (Databases.Count < 60 || !Databases.ContainsKey("db_TownSchedule"))
+			{
+				Debug.LogError("Blueprint sanity check failed");
+				OnFinishedCallback = null;
+				Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FAILED"), "Database was not fetched correctly" , Application.Quit, null);
+				yield break;
+			}
+
+			AddAllDataManagers();
+		}
+	}
+
+	void AddAllDataManagers()
+	{
 		Add(TownScheduleDataManager.Instance);
 		Add(SpeedUpDataManager.Instance);
 		Add(ChatCountryBlacklistDataManager.Instance);
@@ -30,7 +84,6 @@ public class LoadingManager : Singleton<LoadingManager>
 		Add(CardBackDataManager.Instance);
 		Add(PvpRankDataManager.Instance);
 		Add(LeagueDataManager.Instance);
-		//Add(TapMinigameParams.Instance);
 		Add(TutorialBoardDataManager.Instance);
 		Add(TutorialDataManager.Instance);
 		Add(TutorialCardOverridesDataManager.Instance);

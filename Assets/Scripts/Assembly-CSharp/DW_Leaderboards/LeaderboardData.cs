@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using MiniJSON;
@@ -29,10 +30,10 @@ namespace DW_Leaderboards
 			IList list2 = (IList)Json.Deserialize(json_data);
 			foreach (IDictionary item in list2)
 			{
-				int position = (int)item["ranking"];
+				int position = Convert.ToInt32(item["ranking"]);
 				string id = (string)item["playerid"];
 				string name = (string)item["playername"];
-				int point = (int)item["score"];
+				int point = Convert.ToInt32(item["score"]);
 				list.Add(new LeaderboardData(position, id, name, point));
 			}
 			return list;
