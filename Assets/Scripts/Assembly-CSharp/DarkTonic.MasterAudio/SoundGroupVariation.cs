@@ -591,7 +591,7 @@ namespace DarkTonic.MasterAudio
 
 		private void OnDrawGizmos()
 		{
-			if (MasterAudio.Instance.showGizmos)
+			if (MasterAudio.Instance != null && MasterAudio.Instance.showGizmos)
 			{
 				Gizmos.DrawIcon(base.transform.position, "MasterAudio Icon.png", true);
 			}
@@ -791,7 +791,10 @@ namespace DarkTonic.MasterAudio
 			_objectToTriggerFrom = null;
 			ParentGroup.RemoveActiveAudioSourceId(InstanceId);
 			VarAudio.Stop();
-			VarAudio.time = 0f;
+			if (VarAudio.clip != null)
+			{
+				VarAudio.time = 0f;
+			}
 			if (VariationUpdater != null)
 			{
 				VariationUpdater.StopFollowing();

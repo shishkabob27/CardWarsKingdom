@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using DarkTonic.MasterAudio;
 using UnityEngine;
 
@@ -60,8 +61,6 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 	}
 
 	public AudioSource gui_audiosource;
-
-	private bool useMasterAudio = false;
 
 	private AudioListener listener;
 
@@ -163,6 +162,14 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 		UpdateAudioVolumes();
 	}
 
+	private void Awake()
+	{
+		if (MasterAudio.Instance == null)
+		{
+			UnityEngine.Object.Instantiate(Resources.Load<GameObject>("MasterAudio")).name = "MasterAudio";
+		}
+	}
+
 	private void Start()
 	{
 		Deserialize();
@@ -224,6 +231,11 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 
 	public AudioSource PlaySound(AudioSource audiosource, AudioClip audioclip, bool oneshot, bool NoStacking, AudioType audioType = AudioType.SFX)
 	{
+		if (audioclip != null && MasterAudio.SoundExists(GetGroupName(audioclip.name)))
+		{
+			MasterAudio.PlaySoundAndForget(GetGroupName(audioclip.name));
+			return audiosource;
+		}
 		if (audiosource == null)
 		{
 			return null;
@@ -231,13 +243,13 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 		switch (audioType)
 		{
 		case AudioType.SFX:
-			audiosource.volume = soundVolume * .5f;
+			audiosource.volume = soundVolume;
 			break;
 		case AudioType.VO:
 			audiosource.volume = voVolume;
 			break;
 		case AudioType.Music:
-			audiosource.volume = musicVolume * .5f;
+			audiosource.volume = musicVolume;
 			break;
 		}
 		audiosource.enabled = true;
@@ -253,44 +265,27 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 		return audiosource;
 	}
 
-	public void PlayRandomSound(string audioClipName, int clips, bool useaudiofolder = true, AudioType audioType = AudioType.SFX)
+	// Callers may pass a clip path ("ui/UI_ErrorSound") or a low-res clip name; sound groups use the bare name.
+	private static string GetGroupName(string audioClipName)
 	{
-        var random = UnityEngine.Random.Range(1, clips + 1);
-		PlaySound(audioClipName + random.ToString(), useaudiofolder, audioType);
-    }
+		string name = Path.GetFileName(audioClipName) ?? string.Empty;
+		return (!name.StartsWith("low_")) ? name : name.Substring("low_".Length);
+	}
 
-	public void PlaySound(string audioClipName, bool useaudiofolder = true, AudioType audioType = AudioType.SFX)
+	public void PlaySound(string audioClipName)
 	{
-        var clipName = audioClipName;
-		if (useaudiofolder) clipName = "audio/" + clipName;
-        var soundResource = Resources.Load(clipName, typeof(AudioClip)) as AudioClip;
-		if (soundResource == null)
+		string groupName = GetGroupName(audioClipName);
+		if (groupName != string.Empty && MasterAudio.SoundsReady && !MasterAudio.SoundExists(groupName))
 		{
-			Debug.LogError("SLOTAudioManager: " + clipName + " not found.");
+			Debug.LogWarning("SLOTAudioManager: " + groupName + " not found.");
 			return;
 		}
-		PlayGUISound(soundResource, true, audioType);
+		MasterAudio.PlaySound(groupName);
 	}
 
 	public void StopSound(string audioClipName)
 	{
-		gui_audiosource.Stop();
-		if (!useMasterAudio)
-		{
-			return;
-		}
-		MasterAudio.AudioGroupInfo groupInfo = MasterAudio.GetGroupInfo(audioClipName);
-		if (groupInfo == null || !(groupInfo.Group != null) || groupInfo.Sources == null)
-		{
-			return;
-		}
-		foreach (MasterAudio.AudioInfo source in groupInfo.Sources)
-		{
-			if (source != null && source.Source != null)
-			{
-				source.Source.Stop();
-			}
-		}
+		MasterAudio.StopAllOfSound(GetGroupName(audioClipName));
 	}
 
 	public void StopMusic(string musicName)
@@ -408,6 +403,11 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 		float num = ((!flag) ? soundVolume : 0f);
 		float num2 = ((!flag) ? voVolume : 0f);
 		float num3 = ((!flag) ? musicVolume : 0f);
+		if (root == null)
+		{
+			MasterAudio.SetBusVolumeByName("Sound", num);
+			MasterAudio.SetBusVolumeByName("Music", num3);
+		}
 		CreateListener();
 		UnityEngine.Object[] array = null;
 		array = ((!(root != null)) ? UnityEngine.Object.FindObjectsOfType(typeof(AudioSource)) : root.GetComponentsInChildren(typeof(AudioSource)));
@@ -416,7 +416,7 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 		{
 			Component component = (Component)array2[i];
 			AudioSource audioSource = component as AudioSource;
-			if (!(audioSource == null))
+			if (!(audioSource == null) && audioSource.GetComponent<SoundGroupVariation>() == null)
 			{
 				SLOTMusic sLOTMusic = audioSource.gameObject.GetComponent(typeof(SLOTMusic)) as SLOTMusic;
 				if (sLOTMusic != null && sLOTMusic.FindAudioSource(audioSource))
@@ -454,6 +454,7 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 	public void SetMusicVolumeMasterAudio()
 	{
 		musicVolume = 1f - musicVolume;
+		MasterAudio.SetBusVolumeByName("Music", musicVolume);
 		prevMusicVolume = musicVolume;
 		Serialize();
 	}
@@ -461,6 +462,7 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 	public void SetSoundVolumeMasterAudio()
 	{
 		soundVolume = 1f - soundVolume;
+		MasterAudio.SetBusVolumeByName("Sound", soundVolume);
 		prevSoundVolume = soundVolume;
 		Serialize();
 	}
@@ -468,7 +470,7 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 	public void SetMusicVolumeMasterAudio(float volume)
 	{
 		musicVolume = volume;
-		Singleton<SLOTMusic>.Instance.musicAudioSources[0].volume = volume;
+		MasterAudio.SetBusVolumeByName("Music", musicVolume);
 		prevMusicVolume = musicVolume;
 		Serialize();
 	}
@@ -476,6 +478,7 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 	public void SetSoundVolumeMasterAudio(float volume)
 	{
 		soundVolume = volume;
+		MasterAudio.SetBusVolumeByName("Sound", soundVolume);
 		prevSoundVolume = soundVolume;
 		Serialize();
 	}
@@ -507,25 +510,18 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 		{
 			return;
 		}
-		if (useMasterAudio)
+		Component[] componentsInChildren = gameObject.GetComponentsInChildren(typeof(AudioSource));
+		foreach (Component component in componentsInChildren)
 		{
-			Component[] componentsInChildren = gameObject.GetComponentsInChildren(typeof(AudioSource));
-			Component[] array = componentsInChildren;
-			foreach (Component component in array)
+			AudioSource audioSource = component as AudioSource;
+			if (audioSource != null && audioSource.clip != null && audioSource.playOnAwake && MasterAudio.SoundExists(GetGroupName(audioSource.clip.name)))
 			{
-				AudioSource audioSource = component as AudioSource;
-				if (audioSource != null && audioSource.clip != null && audioSource.playOnAwake)
-				{
-					audioSource.Stop();
-					PlaySound(audioSource.clip.name);
-					UnityEngine.Object.Destroy(audioSource);
-				}
+				audioSource.Stop();
+				PlaySound(audioSource.clip.name);
+				UnityEngine.Object.Destroy(audioSource);
 			}
 		}
-		else
-		{
-			UpdateAudioVolumes(gameObject);
-		}
+		UpdateAudioVolumes(gameObject);
 	}
 
 	public bool IsInitialized()
@@ -544,121 +540,12 @@ public class SLOTAudioManager : Singleton<SLOTAudioManager>
 		{
 			return;
 		}
-		string text = "vo/" + leader.VO + "/VO_" + leader.VO + "_" + voEvent + "_";
-
-		if (voEvent == VOEvent.P1Intro)
+		string text = "VO_" + leader.VO + "_" + voEvent;
+		if (faction != CreatureFaction.Count && MasterAudio.SoundExists(text + "_" + faction.CDubsName()))
 		{
-			switch (leader.VO)
-			{
-				case "IceKing":
-				case "Lemongrab":
-				case "LumpySpacePrincess":
-				case "Marceline":
-				case "GrandPrixe":
-				case "FlamePrincess":
-					PlayRandomSound(text, 5, false, AudioType.VO);
-					break;
-				case "Jake":
-				case "PrincessBubblegum":
-					PlayRandomSound(text, 8, false, AudioType.VO);
-					break;
-				case "Finn":
-					PlayRandomSound(text, 6, false, AudioType.VO);
-					break;
-				case "BMO":
-					PlayRandomSound(text, 4, false, AudioType.VO);
-					break;
-			}
+			text = text + "_" + faction.CDubsName();
 		}
-		else if (voEvent == VOEvent.P2Intro)
-		{
-			switch (leader.VO)
-			{
-				case "IceKing":
-				case "Finn":
-				case "LumpySpacePrincess":
-				case "Marceline":
-				case "Lemongrab":
-					PlayRandomSound(text, 5, false, AudioType.VO);
-					break;
-				case "Jake":
-				case "PrincessBubblegum":
-					PlayRandomSound(text, 8, false, AudioType.VO);
-					break;
-				case "BMO":
-					PlayRandomSound(text, 4, false, AudioType.VO);
-					break;
-				case "FlamePrincess":
-					PlayRandomSound(text, 7, false, AudioType.VO);
-					break;
-				case "GrandPrixe":
-					PlayRandomSound(text, 1, false, AudioType.VO);
-					break;
-			}
-		}
-		else if (voEvent == VOEvent.GameStart)
-		{
-			switch (leader.VO)
-			{
-				case "Finn":
-				case "PrincessBubblegum":
-					PlayRandomSound(text, 11, false, AudioType.VO);
-					break;
-				case "FlamePrincess":
-				case "Jake":
-					PlayRandomSound(text, 9, false, AudioType.VO);
-					break;
-				case "GrandPrixe":
-				case "Marceline":
-					PlayRandomSound(text, 5, false, AudioType.VO);
-					break;
-				case "IceKing":
-					PlayRandomSound(text, 7, false, AudioType.VO);
-					break;
-				case "Lemongrab":
-					PlayRandomSound(text, 4, false, AudioType.VO);
-					break;
-				case "LumpySpacePrincess":
-					PlayRandomSound(text, 10, false, AudioType.VO);
-					break;
-				case "BMO":
-					PlayRandomSound(text, 1, false, AudioType.VO);
-					break;
-			}
-		}
-		else if (voEvent == VOEvent.PlayCard)
-		{
-			switch (leader.VO)
-			{
-				case "FlamePrincess":
-				case "LumpySpacePrincess":
-				case "PrincessBubblegum":
-				case "Marceline":
-					PlayRandomSound(text, 10, false, AudioType.VO);
-					break;
-				case "GrandPrixe":
-				case "Lemongrab":
-					PlayRandomSound(text, 5, false, AudioType.VO);
-					break;
-				case "IceKing":
-					PlayRandomSound(text, 12, false, AudioType.VO);
-					break;
-				case "Jake":
-					PlayRandomSound(text, 8, false, AudioType.VO);
-					break;
-				case "BMO":
-					PlayRandomSound(text, 7, false, AudioType.VO);
-					break;
-				case "Finn":
-					PlayRandomSound(text, 11, false, AudioType.VO);
-					break;
-			}
-		}
-		else
-		{
-			Debug.LogWarning("VO not specified for " + text +". Trying to play it anyways.");
-			PlayRandomSound(text, 5, false, AudioType.VO);
-		}
+		PlaySound(text);
 		mCurrentVoEventCooldowns[(int)voEvent] = mVoEventCooldowns[(int)voEvent];
 	}
 

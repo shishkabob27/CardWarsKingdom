@@ -44,19 +44,12 @@ public class SLOTMusic : Singleton<SLOTMusic>
 	{
 		if (clipName != string.Empty)
 		{
-			var audioresource = Resources.Load("bgm/"+clipName, typeof(AudioClip)) as AudioClip;
-			if (audioresource == null)
+			MasterAudio.PlaySound(clipName);
+			while (MasterAudio.LoadingAudioBundle)
 			{
-                Debug.LogError("SLOTMusic: " + clipName + " not found.");
-            }
-			musicAudioSources[0].clip = audioresource;
-			musicAudioSources[0].Play();
-			//while (MasterAudio.LoadingAudioBundle)
-			//{
-			//	yield return null;
-			//}
+				yield return null;
+			}
 			CURRENT_MUSIC = clipName;
-			yield break;
 		}
 	}
 
@@ -71,15 +64,13 @@ public class SLOTMusic : Singleton<SLOTMusic>
 
 	private IEnumerator StopMusicCo(string music, float fadeTime)
 	{
-        //if (fadeTime > 0f)
-        //{
-        //	MasterAudio.FadeOutAllOfSound(music, fadeTime);
-        //	yield return new WaitForSeconds(fadeTime);
-        //}
-        musicAudioSources[0].Stop();
-		yield return new WaitForSeconds(fadeTime);
-
-    }
+		if (fadeTime > 0f)
+		{
+			MasterAudio.FadeOutAllOfSound(music, fadeTime);
+			yield return new WaitForSeconds(fadeTime);
+		}
+		MasterAudio.StopAllOfSound(music);
+	}
 
 	public bool FindAudioSource(AudioSource source)
 	{
@@ -91,14 +82,14 @@ public class SLOTMusic : Singleton<SLOTMusic>
 		float num = 1f;
 		if (lower)
 		{
-			//GroupBus groupBus = MasterAudio.GrabBusByName("Music");
-			//mPrevMusicVolume = groupBus.volume;
-			//num = Mathf.Min(0.1f, mPrevMusicVolume);
+			GroupBus groupBus = MasterAudio.GrabBusByName("Music");
+			mPrevMusicVolume = groupBus.volume;
+			num = Mathf.Min(0.1f, mPrevMusicVolume);
 		}
 		else
 		{
 			num = mPrevMusicVolume;
 		}
-		//MasterAudio.FadeBusToVolume("Music", num, time);
+		MasterAudio.FadeBusToVolume("Music", num, time);
 	}
 }

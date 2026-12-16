@@ -281,7 +281,7 @@ public class TownBuildingScript : MonoBehaviour
 		{
 			MainBuildingAnimator.Play("Tap");
 		}
-		Singleton<SLOTAudioManager>.Instance.PlayRandomSound("ui/SFX_BuildZoomIn", 7);
+		Singleton<SLOTAudioManager>.Instance.PlaySound("ui/SFX_BuildZoomIn");
 		TweenScale componentInChildren = base.transform.GetComponentInChildren<TweenScale>();
 		if (componentInChildren != null)
 		{
