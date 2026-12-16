@@ -606,7 +606,6 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		stringBuilder.Append(MakeJS("PvpMatchStarted", SaveData.RankedPvpMatchStarted) + ",");
 		stringBuilder.Append(MakeJS("Zxcvbnm", SaveData.PvpSpecialDomainNumber) + ",");
 		stringBuilder.Append(MakeJS("TownTiltCam", SaveData.TownTiltCam) + ",");
-		stringBuilder.Append(MakeJS("EveryPlayEnabled", SaveData.EveryPlayEnabled) + ",");
 		stringBuilder.Append(MakeJS("InviteCodeRedeemed", SaveData.InviteCodeRedeemed) + ",");
 		stringBuilder.Append(MakeJS("CDExpeditionSlots", SaveData.ExpeditionSlots) + ",");
 		stringBuilder.Append(MakeJS("DateOfBirth", SaveData.DateOfBirth) + ",");
@@ -800,7 +799,6 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 			SaveData.PlayedFirstBattleInPvpSeason = TFUtils.LoadBool(dictionary, "PvpPlayed", false);
 			SaveData.RankedPvpMatchStarted = TFUtils.LoadBool(dictionary, "PvpMatchStarted", false);
 			SaveData.TownTiltCam = TFUtils.LoadBool(dictionary, "TownTiltCam", true);
-			SaveData.EveryPlayEnabled = TFUtils.LoadBool(dictionary, "EveryPlayEnabled", true);
 			SaveData.PvpSpecialDomainNumber = TFUtils.LoadInt(dictionary, "Zxcvbnm", 0);
 			SaveData.ChatSpecialDomainNumber = TFUtils.LoadInt(dictionary, "InviteGroup", 0);
 			SaveData.InviteCodeRedeemed = TFUtils.LoadBool(dictionary, "InviteCodeRedeemed", false);

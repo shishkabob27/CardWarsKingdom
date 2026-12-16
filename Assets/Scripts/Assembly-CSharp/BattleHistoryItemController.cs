@@ -51,8 +51,6 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 
 	private List<InventoryTile> mSpawnedTiles = new List<InventoryTile>();
 
-	private string featuredVideo;
-
 	private bool mWaitingForInvite;
 
 	private ResponseFlag mAllyInviteStatus;
@@ -133,32 +131,6 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 		RefreshInviteButton();
 		NoReplayAvailableText.SetActive(true);
 		ViewReplayButton.SetActive(false);
-		featuredVideo = null;
-		if (battleHistory.battleVideo != string.Empty)
-		{
-			StartCoroutine(FetchVideo());
-		}
-	}
-
-	IEnumerator FetchVideo(){
-		UnityWebRequest www = UnityWebRequest.Get("https://cardwarskingdom.com/api/everyplay/search/metadata?query=" + battleHistory.battleVideo);
-
-		www.SendWebRequest();
-
-		if (!www.isDone)
-		{
-			yield return null;
-		}
-
-		if(www.responseCode == 200)
-		{
-			//try to parse json
-			Dictionary<string, object> json = Json.Deserialize(www.downloadHandler.text) as Dictionary<string, object>;
-			if((bool)json["success"] == false) yield break;
-			featuredVideo = (string)json["url"];
-			NoReplayAvailableText.SetActive(false);
-			ViewReplayButton.SetActive(true);
-		}
 	}
 
 	public void RefreshInviteButton()
@@ -288,9 +260,5 @@ public class BattleHistoryItemController : UIStreamingGridListItem
 
 	public void viewVideo()
 	{
-		if (battleHistory != null && featuredVideo != null)
-		{
-			Application.OpenURL(featuredVideo);
-		}
 	}
 }

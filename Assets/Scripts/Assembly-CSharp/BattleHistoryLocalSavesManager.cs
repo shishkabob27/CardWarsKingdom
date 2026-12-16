@@ -38,21 +38,12 @@ public class BattleHistoryLocalSavesManager
 		{
 			return null;
 		}
-		if (EveryplayController.Instance == null)
-		{
-			return null;
-		}
 		PvpSeasonData pvpSeasonData = null;
 		if (Singleton<PlayerInfoScript>.Instance.PvPData.RankedMode)
 		{
 			pvpSeasonData = Singleton<PlayerInfoScript>.Instance.SaveData.ActivePvpSeason;
 		}
 		string opponentName = Singleton<PlayerInfoScript>.Instance.PvPData.OpponentName;
-		string videoId = string.Empty;
-		if (Singleton<PlayerInfoScript>.Instance.SaveData.EveryPlayEnabled)
-		{
-			videoId = EveryplayController.Instance.GetVideoId();
-		}
 		string opponentCountryCode = Singleton<OnlinePvPManager>.Instance.GetOpponentCountryCode();
 		string season = ((pvpSeasonData == null) ? string.Empty : pvpSeasonData.ID);
 		Loadout opponentLoadout = Singleton<PlayerInfoScript>.Instance.PvPData.OpponentLoadout;
@@ -71,7 +62,7 @@ public class BattleHistoryLocalSavesManager
 		string opponentID = Singleton<PlayerInfoScript>.Instance.PvPData.OpponentID;
 		string opponentFBID = Singleton<PlayerInfoScript>.Instance.PvPData.OpponentFBID;
 		string iD = opponentLoadout.Leader.SelectedSkin.ID;
-		BattleHistory battleHistory = new BattleHistory(opponentName, videoId, opponentCountryCode, season, false, list, opponentLevel, opponentBestLevel, bestLeagueSeasonID, recordTime, opponentID, opponentFBID, iD);
+		BattleHistory battleHistory = new BattleHistory(opponentName, opponentCountryCode, season, false, list, opponentLevel, opponentBestLevel, bestLeagueSeasonID, recordTime, opponentID, opponentFBID, iD);
 		while (Singleton<PlayerInfoScript>.Instance.SaveData.BattleHistoryList.Count >= MiscParams.MaxMatchesInHistory)
 		{
 			Singleton<PlayerInfoScript>.Instance.SaveData.BattleHistoryList.RemoveAt(0);
