@@ -325,6 +325,11 @@ public class Session
 			}
 			Debug.Log(string.Concat("Server returned status ", tFWebFileResponse.StatusCode, ". Loading from local data"));
 			SessionManager.loginCompletedWithoutError = tFWebFileResponse.StatusCode == HttpStatusCode.NotFound || tFWebFileResponse.StatusCode == HttpStatusCode.NotModified;
+			if (!SessionManager.loginCompletedWithoutError && tFWebFileResponse.StatusCode != HttpStatusCode.NotAcceptable && Session.OnSessionUserLoginFail != null)
+			{
+				Session.OnSessionUserLoginFail();
+				return;
+			}
 			if (game.GameExists(player))
 			{
 				if (tFWebFileResponse.StatusCode == HttpStatusCode.NotAcceptable)

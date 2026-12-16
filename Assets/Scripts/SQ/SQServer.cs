@@ -17,7 +17,11 @@ public class SQServer
 
 	private const string FB_CONNECT_URL = "account/fb_connect/";
 
-	private const string GC_LOGIN_URL = "account/gcAuth/";
+	private const string GUEST_LOGIN_URL = "account/guest/";
+
+	private const string TRANSFER_CODE_URL = "account/transfer_code/";
+
+	private const string REDEEM_TRANSFER_CODE_URL = "account/redeem/";
 
 	private const string PRE_AUTH_URL = "account/preAuth/";
 
@@ -203,14 +207,26 @@ public class SQServer
 		}
 	}
 
-	public void GcLogin(string playerId, string alias, string nonce, TFServer.JsonResponseHandler callback)
+	public void GuestLogin(string playerId, string nonce, TFServer.JsonResponseHandler callback)
 	{
 		this.nonce = nonce;
 		Dictionary<string, object> dictionary = new Dictionary<string, object>();
 		dictionary["player_id"] = playerId;
-		dictionary["alias"] = alias;
+		dictionary["device_name"] = TFUtils.DeviceName;
 		dictionary["signature"] = SignDictionary(dictionary, nonce, "xc0u18^g0!ac3k%0+2vgglmnr1)x^!o(n6@$m3t^(7l!(#kv!-");
-		tfServer.PostToJSON(SQSettings.SERVER_URL + "account/gcAuth/", dictionary, callback);
+		tfServer.PostToJSON(SQSettings.SERVER_URL + "account/guest/", dictionary, callback);
+	}
+
+	public void GetTransferCode(TFServer.JsonResponseHandler callback)
+	{
+		tfServer.PostToJSON(SQSettings.SERVER_URL + TRANSFER_CODE_URL, new Dictionary<string, object>(), callback);
+	}
+
+	public void RedeemTransferCode(string code, TFServer.JsonResponseHandler callback)
+	{
+		Dictionary<string, object> dictionary = new Dictionary<string, object>();
+		dictionary["code"] = code;
+		tfServer.PostToJSON(SQSettings.SERVER_URL + REDEEM_TRANSFER_CODE_URL, dictionary, callback);
 	}
 
 	public void GetTime(TFServer.JsonResponseHandler handler)

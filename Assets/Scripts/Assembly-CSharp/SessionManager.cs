@@ -195,6 +195,7 @@ public class SessionManager : Singleton<SessionManager>
 
 	public void Login(bool doFacebookLogin, string fbAccessToken, string fbid)
 	{
+		GuestAuth.Init();
 		Session.OnSessionUserLoginFail += OnSessionUserLoginFail;
 		LoginID = ((fbid != null) ? fbid : "default");
 		State = States.LOGGING_IN;
@@ -544,6 +545,7 @@ public class SessionManager : Singleton<SessionManager>
 		if (State == States.LOGGING_IN && IsLoggedIn())
 		{
 			PlayerID = session.ThePlayer.playerId;
+			Singleton<PlayerInfoScript>.Instance.SaveData.PlayerName = PlayerID;
 			State = States.VALIDATE_PATCH;
 			session.ValidateLastPatch();
 		}

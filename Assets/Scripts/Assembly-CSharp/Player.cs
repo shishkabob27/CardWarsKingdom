@@ -49,7 +49,7 @@ public class Player
 			return;
 		}
 		Player player = LoadFromFilesystem();
-		if (!player.isNew)
+		if (!player.isNew && File.Exists(player.CacheFile("game.json")))
 		{
 			Directory.CreateDirectory(cacheDir);
 			string data = TFUtils.ReadFile(player.CacheFile("game.json"));

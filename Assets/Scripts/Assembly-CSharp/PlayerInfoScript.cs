@@ -191,8 +191,6 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 
 	public event Action OnLoginFail;
 
-	public event Action OnFBLoginCancel;
-
 	public XPLevelData RankXpLevelDataAt(int rankXp)
 	{
 		return mRankXPTable.GetLevelData(rankXp);
@@ -264,11 +262,6 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		PvPData = new PvPGameStateData();
 		SaveData.version = 1;
 		SaveData.PlayerName = LoadPlayerName();
-		if (string.IsNullOrEmpty(SaveData.PlayerName))
-		{
-			SaveData.PlayerName = Guid.NewGuid().ToString();
-			SavePlayerName();
-		}
 		LoginAttempted = false;
 		IsInitialized = false;
 	}
@@ -293,10 +286,6 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		Debug.Log("Facebook_d : OnEnable");
 		SessionManager instance = SessionManager.Instance;
 		instance.OnUserLoginFail += OnUserLoginFail;
-		KFFSocialManager.FB_LoginSuccessfulEvent += FB_LoginSuccessful;
-		KFFSocialManager.FB_LoginExistingEvent += FB_LoginSuccessful;
-		KFFSocialManager.FB_LoginUserCancelEvent += FB_LoginCancel;
-		KFFSocialManager.FB_LoginFailEvent += FB_LoginFail;
 	}
 
 	private void OnDisable()
@@ -307,10 +296,6 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		{
 			instance.OnUserLoginFail -= OnUserLoginFail;
 		}
-		KFFSocialManager.FB_LoginSuccessfulEvent -= FB_LoginSuccessful;
-		KFFSocialManager.FB_LoginExistingEvent -= FB_LoginSuccessful;
-		KFFSocialManager.FB_LoginUserCancelEvent -= FB_LoginCancel;
-		KFFSocialManager.FB_LoginFailEvent -= FB_LoginFail;
 	}
 
 	private void Awake()
@@ -390,12 +375,6 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		SaveData.PlayerName = playerName;
 		InitNewSaveFile();
 		Save(callback);
-	}
-
-	public static void SavePlayerName()
-	{
-		PlayerPrefs.SetString("lastUserName", Singleton<PlayerInfoScript>.Instance.SaveData.PlayerName);
-		PlayerPrefs.Save();
 	}
 
 	public static string LoadPlayerName()
@@ -486,92 +465,37 @@ public class PlayerInfoScript : Singleton<PlayerInfoScript>
 		ResetPlayerName();
 	}
 
-	private void FB_LoginSuccessful()
-	{
-		Debug.Log("Facebook_d : FB_LoginSuccessful");
-		DoLogin(true);
-	}
-
-	private void FB_LoginExisting()
-	{
-		Debug.Log("Facebook_d : FB_LoginExisting");
-		DoLogin(true);
-	}
-
-	private void FB_LoginFail(string err)
-	{
-		Debug.LogError("Facebook_d : FB_LoginFail");
-		OnUserLoginFail();
-	}
-
-	private void FB_LoginCancel()
-	{
-		Debug.Log("Facebook_d : FB_LoginCancel");
-		if (this.OnFBLoginCancel != null)
-		{
-			this.OnFBLoginCancel();
-			return;
-		}
-		if (Singleton<KFFSocialManager>.Instance.FB_isPreviousLogin())
-		{
-			Login();
-			return;
-		}
-		Singleton<KFFSocialManager>.Instance.FB_ResetId();
-		DoLogin();
-	}
-
 	public void FB_Connect()
 	{
 		Debug.Log("Facebook_d : FB_Connect");
-		Singleton<KFFSocialManager>.Instance.FB_SaveIdToLocalFile();
 		SessionManager.Instance.theSession.ReloadGame();
 	}
 
 	public void FB_Logout()
 	{
 		Debug.Log("Facebook_d : FB_Logout");
-		Singleton<KFFSocialManager>.Instance.FB_Logout();
-		Singleton<KFFSocialManager>.Instance.FB_ResetId();
 		Logout(true);
 		SessionManager.Instance.theSession.ReloadGame();
 	}
 
-	public void Login(bool forceGuestLogin = false)
+	public void Login()
 	{
 		DebugCheckResetUser();
-		Debug.Log("Facebook_d : PlayerInfo script: Login foceGuestLogin : " + forceGuestLogin);
-		if (!forceGuestLogin && Singleton<KFFSocialManager>.Instance.FB_LoadIdFromLocalFile() != null)
-		{
-			Debug.Log("Facebook_d : file found");
-			Singleton<KFFSocialManager>.Instance.FB_Login();
-		}
-		else
-		{
-			Debug.Log("Facebook_d : file NOT found");
-			DoLogin();
-		}
+		DoLogin();
 	}
 
 	public void DebugCheckResetUser()
 	{
 	}
 
-	public void DoLogin(bool doFacebookLogin = false)
+	public void DoLogin()
 	{
 		if (!LoginAttempted)
 		{
 			LoginAttempted = true;
 			SessionManager instance = SessionManager.Instance;
 			instance.OnReadyCallback = crooz_LoginToCompassHelp;
-			if (!doFacebookLogin)
-			{
-				instance.Login(false, null, SaveData.PlayerName);
-			}
-			else
-			{
-				instance.Login(true, Singleton<KFFSocialManager>.Instance.FBUser.accessToken.TokenString, SaveData.PlayerName);
-			}
+			instance.Login(false, null, SaveData.PlayerName);
 		}
 	}
 
