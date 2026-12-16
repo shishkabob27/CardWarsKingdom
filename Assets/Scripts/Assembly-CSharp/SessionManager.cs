@@ -249,21 +249,6 @@ public class SessionManager : Singleton<SessionManager>
 		return session.TheGame.IsDoneServerAccess();
 	}
 
-	public string GetStreamingAssetsPath(string fname)
-	{
-		string result = Path.Combine(Application.streamingAssetsPath, fname);
-		string persistentAssetsPath = TFUtils.GetPersistentAssetsPath();
-		if (!string.IsNullOrEmpty(persistentAssetsPath))
-		{
-			string text = Path.Combine(persistentAssetsPath, fname);
-			if (File.Exists(text))
-			{
-				return text;
-			}
-		}
-		return result;
-	}
-
 	public string GetPlayerDataPath(string fname)
 	{
 		return session.ThePlayer.CacheFile(fname);

@@ -21,30 +21,17 @@ public class SQUtils
 
 	public static Dictionary<string, object>[] ReadJSONData(string fname, string foldername)
 	{
-		string value = string.Empty;
 		if (jsonCache.ContainsKey(foldername + fname))
 		{
 			Dictionary<string, object>[] value2;
 			jsonCache.TryGetValue(foldername + fname, out value2);
 			return value2;
 		}
-		string filename = Path.Combine(foldername, fname);
-		try
-		{
-			value = TFUtils.GetJsonFileContent(filename);
-		}
-		catch (Exception ex)
-		{
-			Debug.Log(ex.ToString());
-		}
-		Dictionary<string, object>[] array = JsonReader.Deserialize<Dictionary<string, object>[]>(value);
+		// Not every character has every animation, so a missing file is cached as null
+		TextAsset asset = Resources.Load<TextAsset>(foldername + "/" + Path.GetFileNameWithoutExtension(fname));
+		Dictionary<string, object>[] array = ((!(asset != null)) ? null : JsonReader.Deserialize<Dictionary<string, object>[]>(asset.text));
 		jsonCache.Add(foldername + fname, array);
 		return array;
-	}
-
-	public static Dictionary<string, object>[] ReadJSONData(string fname)
-	{
-		return ReadJSONData(fname, "Blueprints");
 	}
 
 	public static Dictionary<string, object> ReadUserData(string fname)
