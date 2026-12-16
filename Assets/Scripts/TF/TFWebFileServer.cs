@@ -38,6 +38,10 @@ public class TFWebFileServer
 	public void GetFile(string uri, WebHeaderCollection headers, FileCallbackHandler callback, object userData = null)
 	{
 		Debug.Log("Getting file " + uri);
+#if UNITY_WEBGL
+		headers.Add("Age", DateTime.UtcNow.UnixTimestamp().ToString("X"));
+		SendUnityRequest(uri, "GET", null, headers, callback, userData);
+#else
 		using (TFWebClient tFWebClient = new TFWebClient(cookies))
 		{
 			tFWebClient.NetworkError += OnNetworkError;
@@ -60,7 +64,32 @@ public class TFWebFileServer
 				Debug.Log(message);
 			}
 		}
+#endif
 	}
+
+#if UNITY_WEBGL
+	private void SendUnityRequest(string uri, string method, byte[] body, WebHeaderCollection headers, FileCallbackHandler callback, object userData)
+	{
+		TFUnityRequest.Send(uri, method, body, headers, delegate(HttpStatusCode status, byte[] data, WebHeaderCollection responseHeaders)
+		{
+			TFWebFileResponse response = new TFWebFileResponse();
+			response.URI = uri;
+			response.UserData = userData;
+			response.headers = responseHeaders;
+			if (TFUnityRequest.IsSuccess(status))
+			{
+				PopulateSuccess(response, data, method == "GET", uri);
+			}
+			else
+			{
+				response.NetworkDown = status == 0;
+				response.StatusCode = (status == 0) ? HttpStatusCode.ServiceUnavailable : status;
+				response.Data = Encoding.UTF8.GetString(data);
+			}
+			callback(response);
+		});
+	}
+#endif
 
 	protected void OnGetComplete(object sender, DownloadDataCompletedEventArgs e)
 	{
@@ -93,9 +122,13 @@ public class TFWebFileServer
 
 	public void SaveFile(string uri, string contents, WebHeaderCollection headers, FileCallbackHandler callback, object userdata = null)
 	{
+#if !UNITY_WEBGL
 		using (TFWebClient tFWebClient = new TFWebClient(cookies))
+#endif
 		{
+#if !UNITY_WEBGL
 			tFWebClient.NetworkError += OnNetworkError;
+#endif
 			Dictionary<string, object> dictionary = JsonReader.Deserialize<Dictionary<string, object>>(contents);
 			string text = string.Empty;
 			if (dictionary.ContainsKey("PlayerName"))
@@ -128,18 +161,22 @@ public class TFWebFileServer
 				}
 				headers.Add("Age", stringBuilder.ToString().Substring(16, 16));
 			}
+			bytes.CopyTo(array, 0);
+			bytes2.CopyTo(array, bytes.Length);
+#if UNITY_WEBGL
+			SendUnityRequest(uri, "PUT", array, headers, callback, userdata);
+#else
 			tFWebClient.Headers = headers;
 			foreach (string header in tFWebClient.Headers)
 			{
 				Debug.Log("Outbound:" + header + "-->" + tFWebClient.Headers[header]);
 			}
-			bytes.CopyTo(array, 0);
-			bytes2.CopyTo(array, bytes.Length);
 			tFWebClient.UploadDataCompleted += OnSaveComplete;
 			CallbackInfo callbackInfo = new CallbackInfo();
 			callbackInfo.Callback = callback;
 			callbackInfo.UserData = userdata;
 			tFWebClient.UploadDataAsync(new Uri(uri), "PUT", array, callbackInfo);
+#endif
 		}
 	}
 
@@ -152,6 +189,10 @@ public class TFWebFileServer
 	{
 		byte[] array = null;
 		string text = null;
+		if (input.Length < 4)
+		{
+			return Encoding.UTF8.GetString(input);
+		}
 		if ((input[0] == 117 && input[1] == 115 && input[2] == 101 && input[3] == 114) || (input[0] == 72 && input[1] == 52 && input[2] == 115))
 		{
 			string @string = Encoding.UTF8.GetString(input);
@@ -192,6 +233,75 @@ public class TFWebFileServer
 		return false;
 	}
 
+	private void PopulateSuccess(TFWebFileResponse response, byte[] result, bool isDownload, string uri)
+	{
+		response.StatusCode = HttpStatusCode.OK;
+		response.Data = isDownload ? DecodeZippedData(result) : Encoding.UTF8.GetString(result);
+		bool flag = isDownload && NeedToCheckHash(uri);
+		bool flag2 = false;
+		bool flag3 = false;
+		foreach (string header in response.headers)
+		{
+			Debug.Log(header + "-->" + response.headers[header]);
+			if (!(header == "Age"))
+			{
+				continue;
+			}
+			flag2 = true;
+			byte[] bytes;
+			int startIndex;
+			int length;
+			if (flag)
+			{
+				bytes = Encoding.UTF8.GetBytes(OriginalData(result));
+				startIndex = 40;
+				length = 16;
+			}
+			else
+			{
+				bytes = encodedOriginal;
+				startIndex = 32;
+				length = 16;
+			}
+			if (bytes == null)
+			{
+				continue;
+			}
+			string s = "ff689bd#41e5_44fabae87theb7ea530815fa";
+			using (HMACSHA256 hMACSHA = new HMACSHA256())
+			{
+				hMACSHA.Key = Encoding.UTF8.GetBytes(s);
+				byte[] array = hMACSHA.ComputeHash(bytes);
+				StringBuilder stringBuilder = new StringBuilder();
+				for (int i = 0; i < array.Length; i++)
+				{
+					stringBuilder.AppendFormat("{0:X2}", array[i]);
+				}
+				if (string.Compare(response.headers[header], stringBuilder.ToString().Substring(startIndex, length), true) == 0)
+				{
+					flag3 = true;
+				}
+			}
+		}
+		if (flag2 && flag && !flag3)
+		{
+			response.StatusCode = HttpStatusCode.NotAcceptable;
+			response.Data = string.Empty;
+			response.NetworkDown = true;
+		}
+		try
+		{
+			string value = response.headers["Date"];
+			if (value != null)
+			{
+				TFUtils.UpdateServerTime(Convert.ToDateTime(value));
+			}
+		}
+		catch (Exception)
+		{
+		}
+	}
+
 	protected void OnCallComplete(object sender, AsyncCompletedEventArgs e, bool uncompress)
 	{
 		try
@@ -201,81 +311,10 @@ public class TFWebFileServer
 			tFWebFileResponse.URI = tFWebClient.BaseAddress;
 			if (e.Error == null)
 			{
-				bool flag = false;
-				tFWebFileResponse.StatusCode = HttpStatusCode.OK;
-				if (e is DownloadDataCompletedEventArgs)
-				{
-					DownloadDataCompletedEventArgs downloadDataCompletedEventArgs = (DownloadDataCompletedEventArgs)e;
-					tFWebFileResponse.Data = DecodeZippedData(downloadDataCompletedEventArgs.Result);
-					flag = NeedToCheckHash(tFWebClient.uriaddress);
-				}
-				else if (e is UploadDataCompletedEventArgs)
-				{
-					UploadDataCompletedEventArgs uploadDataCompletedEventArgs = (UploadDataCompletedEventArgs)e;
-					tFWebFileResponse.Data = Encoding.UTF8.GetString(uploadDataCompletedEventArgs.Result);
-				}
+				DownloadDataCompletedEventArgs download = e as DownloadDataCompletedEventArgs;
+				byte[] result = (download != null) ? download.Result : ((UploadDataCompletedEventArgs)e).Result;
 				tFWebFileResponse.headers = tFWebClient.ResponseHeaders;
-				bool flag2 = false;
-				bool flag3 = false;
-				foreach (string header in tFWebFileResponse.headers)
-				{
-					Debug.Log(header + "-->" + tFWebFileResponse.headers[header]);
-					if (!(header == "Age"))
-					{
-						continue;
-					}
-					flag2 = true;
-					byte[] bytes;
-					int startIndex;
-					int length;
-					if (flag)
-					{
-						DownloadDataCompletedEventArgs downloadDataCompletedEventArgs2 = (DownloadDataCompletedEventArgs)e;
-						bytes = Encoding.UTF8.GetBytes(OriginalData(downloadDataCompletedEventArgs2.Result));
-						startIndex = 40;
-						length = 16;
-					}
-					else
-					{
-						bytes = encodedOriginal;
-						startIndex = 32;
-						length = 16;
-					}
-					if (bytes == null)
-					{
-						continue;
-					}
-					string s = "ff689bd#41e5_44fabae87theb7ea530815fa";
-					using (HMACSHA256 hMACSHA = new HMACSHA256())
-					{
-						hMACSHA.Key = Encoding.UTF8.GetBytes(s);
-						byte[] array = hMACSHA.ComputeHash(bytes);
-						StringBuilder stringBuilder = new StringBuilder();
-						for (int i = 0; i < array.Length; i++)
-						{
-							stringBuilder.AppendFormat("{0:X2}", array[i]);
-						}
-						if (string.Compare(tFWebFileResponse.headers[header], stringBuilder.ToString().Substring(startIndex, length), true) == 0)
-						{
-							flag3 = true;
-						}
-					}
-				}
-				if (flag2 && flag && !flag3)
-				{
-					tFWebFileResponse.StatusCode = HttpStatusCode.NotAcceptable;
-					tFWebFileResponse.Data = string.Empty;
-					tFWebFileResponse.NetworkDown = true;
-				}
-				try
-				{
-					string value = tFWebFileResponse.headers["Date"];
-					DateTime serverTime = Convert.ToDateTime(value);
-					TFUtils.UpdateServerTime(serverTime);
-				}
-				catch (Exception)
-				{
-				}
+				PopulateSuccess(tFWebFileResponse, result, download != null, tFWebClient.uriaddress);
 			}
 			else if (e.Error.GetType().Name == "WebException")
 			{
@@ -312,6 +351,10 @@ public class TFWebFileServer
 	public void DeleteFile(string uri, WebHeaderCollection headers, FileCallbackHandler callback, object userData = null)
 	{
 		Debug.Log("Deleting file " + uri);
+#if UNITY_WEBGL
+		// like the request below, never reports back
+		TFUnityRequest.Send(uri, "DELETE", null, headers, delegate { });
+#else
 		HttpWebRequest httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(uri));
 		httpWebRequest.Method = "DELETE";
 		httpWebRequest.CookieContainer = cookies;
@@ -328,6 +371,7 @@ public class TFWebFileServer
 		{
 			Debug.Log(message);
 		}
+#endif
 	}
 
 	private void OnNetworkError(object sender, WebException e)

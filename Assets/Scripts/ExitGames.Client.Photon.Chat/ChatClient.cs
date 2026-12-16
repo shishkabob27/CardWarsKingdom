@@ -98,7 +98,7 @@ namespace ExitGames.Client.Photon.Chat
 			}
 		}
 
-		public ChatClient(IChatClientListener listener, ConnectionProtocol protocol = ConnectionProtocol.Udp)
+		public ChatClient(IChatClientListener listener, ConnectionProtocol protocol = PhotonPeer.DefaultProtocol)
 		{
 			this.listener = listener;
 			State = ChatState.Uninitialized;

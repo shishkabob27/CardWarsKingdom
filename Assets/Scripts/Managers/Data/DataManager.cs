@@ -96,13 +96,8 @@ public abstract class DataManager<T> : IDataManager where T : ILoadableData
 		{
 			threadLock = new object();
 		}
-		IDataManager manager2 = default(IDataManager);
 		foreach (IDataManager manager in Dependencies)
 		{
-			new Thread((ThreadStart)delegate
-			{
-				loadDependencyThread(manager2);
-			}).Start();
 			while (!manager.IsLoaded && !ExceptionThrown)
 			{
 				yield return null;
@@ -121,34 +116,19 @@ public abstract class DataManager<T> : IDataManager where T : ILoadableData
 		}
 		CheckAndThrowExeptions();
 		IsLoaded = true;
+#if UNITY_WEBGL
+		PostLoadThread();
+#else
 		new Thread((ThreadStart)delegate
 		{
 			PostLoadThread();
 		}).Start();
+#endif
 		while (!donePostLoad && !ExceptionThrown)
 		{
 			yield return null;
 		}
 		CheckAndThrowExeptions();
-	}
-
-	private void loadDependencyThread(IDataManager manager)
-	{
-		lock (threadLock)
-		{
-			try
-			{
-				if (manager != null) manager.Load();
-			}
-			catch (Exception ex)
-			{
-				if (manager != null)
-				{
-					ex.Data.Add("Manager", manager.ToString());
-				}
-				this.ex = ex;
-			}
-		}
 	}
 
 	private void LoadAndParseJsonDataThread(string appliedFilePath)

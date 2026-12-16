@@ -148,9 +148,11 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 
 	private Dictionary<string, object> mSaveJsonDict;
 
+#if !UNITY_WEBGL
 	private Ping mPing;
 
 	private float mPingStartTime;
+#endif
 
 	private bool mWaitingPingResponse;
 
@@ -266,6 +268,7 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 				StartMatchmaking(true);
 			}
 		}
+#if !UNITY_WEBGL
 		if (mPing != null)
 		{
 			bool flag = true;
@@ -295,6 +298,7 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 				mPing = null;
 			}
 		}
+#endif
 		if (mInternet == InternetReachablility.NotReachable)
 		{
 			KPISyncFail("ServerNotReachable");
@@ -1801,7 +1805,11 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 			InternetIsNotAvailable();
 			return;
 		}
+#if UNITY_WEBGL
+		InternetAvailable();
+#else
 		mPing = new Ping("google.com");
 		mPingStartTime = Time.time;
+#endif
 	}
 }

@@ -593,12 +593,7 @@ public class TFUtils
 
 	private static string GetAndroidFileContents(string filePath)
 	{
-		WWW wWW = null;
-		wWW = new WWW(filePath);
-		while (!wWW.isDone)
-		{
-		}
-		return wWW.text;
+		return SQSettings.getJsonPath(filePath);
 	}
 
 	public static string[] GetFilesInPath(string path, string searchPattern)

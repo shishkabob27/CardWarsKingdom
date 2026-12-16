@@ -548,6 +548,13 @@ public class PhotonPeer
 		return peerBase.CommandLogToString();
 	}
 
+	// Browsers can't open UDP or TCP sockets
+#if UNITY_WEBGL && !UNITY_EDITOR
+	public const ConnectionProtocol DefaultProtocol = ConnectionProtocol.WebSocketSecure;
+#else
+	public const ConnectionProtocol DefaultProtocol = ConnectionProtocol.Udp;
+#endif
+
 	public PhotonPeer(ConnectionProtocol protocolType)
 	{
 		switch (protocolType)
@@ -572,6 +579,9 @@ public class PhotonPeer
 				DoFraming = false
 			};
 			peerBase.usedProtocol = protocolType;
+#if UNITY_WEBGL && !UNITY_EDITOR
+			peerBase.SocketImplementation = typeof(SocketWebTcp);
+#endif
 			break;
 		}
 	}
@@ -712,6 +722,10 @@ public class PhotonPeer
 
 	public virtual bool OpCustom(byte customOpCode, Dictionary<byte, object> customOpParameters, bool sendReliable, byte channelId, bool encrypt)
 	{
+		if (UsedProtocol == ConnectionProtocol.WebSocketSecure)
+		{
+			encrypt = false; // wss already encrypts everything
+		}
 		if (encrypt && !IsEncryptionAvailable)
 		{
 			throw new ArgumentException("Can't use encryption yet. Exchange keys first.");

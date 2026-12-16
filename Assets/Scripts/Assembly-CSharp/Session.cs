@@ -836,6 +836,9 @@ public class Session
 				return;
 			}
 			SQContentPatcher patcher = new SQContentPatcher();
+#if UNITY_WEBGL
+			patcher.ValidateAndFixDownloadedManifests();
+#else
 			Session me = this;
 			_validationThread = new Thread((ThreadStart)delegate
 			{
@@ -846,6 +849,7 @@ public class Session
 				}
 			});
 			_validationThread.Start();
+#endif
 		}
 	}
 

@@ -114,14 +114,23 @@ public class SQSettings
 	{
 	}
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+	[DllImport("__Internal")]
+	private static extern string SyncGetText(string url);
+#endif
+
 	public static string getJsonPath(string filePath)
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		return SyncGetText(filePath);
+#else
 		WWW wWW = null;
 		wWW = new WWW(filePath);
 		while (!wWW.isDone)
 		{
 		}
 		return wWW.text;
+#endif
 	}
 
 	public static void Init()

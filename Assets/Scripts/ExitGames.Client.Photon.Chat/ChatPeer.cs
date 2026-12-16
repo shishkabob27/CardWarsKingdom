@@ -49,11 +49,6 @@ namespace ExitGames.Client.Photon.Chat
 		public ChatPeer(IPhotonPeerListener listener, ConnectionProtocol protocol)
 			: base(listener, protocol)
 		{
-			if (protocol == ConnectionProtocol.WebSocket || protocol == ConnectionProtocol.WebSocketSecure)
-			{
-				UnityEngine.Debug.Log("Using SocketWebTcp");
-				base.SocketImplementation = Type.GetType("ExitGames.Client.Photon.SocketWebTcp, Assembly-CSharp");
-			}
 		}
 
 		private string GetNameServerAddress()

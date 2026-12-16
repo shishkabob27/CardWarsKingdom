@@ -43,6 +43,56 @@ public class TFServer
 		shortCircuitRequests = true;
 	}
 
+#if UNITY_WEBGL
+	public void PostToJSON(string url, Dictionary<string, object> postDict, JsonResponseHandler callback, bool ignoreEtag = false)
+	{
+		WebHeaderCollection headers = new WebHeaderCollection();
+		string etag = SessionManager.Instance.theSession.WebFileServer.ReadETag();
+		if (!ignoreEtag && etag != null)
+		{
+			headers.Add(HttpRequestHeader.IfMatch, etag);
+		}
+		Send(url, postDict, headers, JsCallback(callback), NETWORK_ERROR_JSON);
+	}
+
+	public void PostToString(string url, Dictionary<string, object> postDict, JsonStringHandler callback)
+	{
+		Send(url, postDict, new WebHeaderCollection(), callback, "Network error");
+	}
+
+	public void GetToJSON(string url, JsonResponseHandler callback)
+	{
+		Send(url, null, new WebHeaderCollection(), JsCallback(callback), NETWORK_ERROR_JSON);
+	}
+
+	private void Send(string url, Dictionary<string, object> postDict, WebHeaderCollection headers, JsonStringHandler callback, string shortCircuitResponse)
+	{
+		if (shortCircuitRequests)
+		{
+			Debug.Log("shortcircuiting a request to " + url);
+			callback(shortCircuitResponse, HttpStatusCode.ServiceUnavailable);
+			return;
+		}
+		Debug.Log("making request to " + url);
+		byte[] body = null;
+		if (postDict != null)
+		{
+			body = Encoding.UTF8.GetBytes(EncodePostData(postDict));
+			headers.Add("Content-Type", "application/x-www-form-urlencoded");
+		}
+		TFUnityRequest.Send(url, (postDict != null) ? "POST" : "GET", body, headers, delegate(HttpStatusCode status, byte[] data, WebHeaderCollection responseHeaders)
+		{
+			if (TFUnityRequest.IsSuccess(status))
+			{
+				callback(Encoding.UTF8.GetString(data), HttpStatusCode.OK);
+			}
+			else
+			{
+				callback(NETWORK_ERROR_JSON, (status == 0) ? HttpStatusCode.RequestTimeout : status);
+			}
+		});
+	}
+#else
 	public void PostToJSON(string url, Dictionary<string, object> postDict, JsonResponseHandler callback, bool ignoreEtag = false)
 	{
 		string text = EncodePostData(postDict);
@@ -102,6 +152,7 @@ public class TFServer
 			tFWebClient.DownloadStringAsync(new Uri(url));
 		}
 	}
+#endif
 
 	public Cookie GetCookie(Uri uri, string key)
 	{

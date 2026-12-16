@@ -10,7 +10,7 @@ public class MoviePlayer : MonoBehaviour
 	public VideoPlayer videoPlayer;
 
 	private void Start(){
-		# if UNITY_EDITOR
+		# if UNITY_EDITOR || UNITY_WEBGL
 			DetachedSingleton<SceneFlowManager>.Instance.LoadVersionCheckSceneDirect();
 		# endif
 		videoPlayer.loopPointReached += UpdateVideoPlayer;
