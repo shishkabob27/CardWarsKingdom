@@ -181,14 +181,6 @@ public class PvpBattleResultsController : Singleton<PvpBattleResultsController>
 
 	private IEnumerator ShowSequenceCo()
 	{
-		if (EveryplayController.Instance != null)
-		{
-			EveryplayController.Instance.StopRecording();
-		}
-		if (!Singleton<PlayerInfoScript>.Instance.SaveData.EveryPlayEnabled)
-		{
-			UploadReplayButton.gameObject.SetActive(false);
-		}
 		UICamera.ForceUnlockInput();
 		mShowSequenceDone = false;
 		Showing = true;
@@ -554,12 +546,6 @@ public class PvpBattleResultsController : Singleton<PvpBattleResultsController>
 
 	public void OnClickUploadReplay()
 	{
-		Singleton<SimplePopupController>.Instance.ShowPrompt("Upload?", "Would you like to upload your replay to cardwarskingdom.com?", ShowUploadReplayPopup, null); 
-	}
-
-	public void ShowUploadReplayPopup()
-	{
-		StartCoroutine(UploadReplay());
 	}
 
 	public GameObject UploadReplayButton;
@@ -567,139 +553,8 @@ public class PvpBattleResultsController : Singleton<PvpBattleResultsController>
 	public UILabel UploadProgressLabel;
 	public UISprite UploadProgressBar;
 
-	IEnumerator UploadReplay()
-	{
-		string ReplayPath = EveryplayController.Instance.GetLastFilepath();
-		if (ReplayPath == null)
-		{
-			Singleton<BusyIconPanelController>.Instance.Hide();
-			Singleton<SimplePopupController>.Instance.ShowMessage(KFFLocalization.Get("!!FAILED"), "Replay not found.");
-			yield break;
-		}
-
-		Singleton<BusyIconPanelController>.Instance.Show();
-
-		string domain = "https://cardwarskingdom.com/api/everyplay/video/";
-
-		string playerId = SessionManager.Instance.theSession.ThePlayer.playerId.ToString();
-		string args = "?user_id=" + playerId + "&game_id=" + "1" + "&gen_id=";
-		string genid = "";
-		
-
-		int chunkSize = 50 * 1024 * 1024; // 50MB chunk size
-		byte[] fileData = System.IO.File.ReadAllBytes(ReplayPath);
-		int totalChunks = (fileData.Length + chunkSize - 1) / chunkSize;
-
-		Debug.Log("Chunk size: " + chunkSize);
-		Debug.Log("Total chunks: " + totalChunks);
-
-		UploadPanel.SetActive(true);
-
-		List<float> progressList = new List<float>();
-
-		for (int i = 0; i < totalChunks; i++)
-		{
-			progressList.Add(0f);
-		}
-
-		for (int i = 0; i < totalChunks; i++)
-		{
-			int offset = i * chunkSize;
-			int size = Mathf.Min(chunkSize, fileData.Length - offset);
-			byte[] chunkData = new byte[size];
-			System.Array.Copy(fileData, offset, chunkData, 0, size);
-			
-			using (UnityWebRequest www = new UnityWebRequest(domain + "uploadchunk" + args + genid, "PUT"))
-			{
-				www.uploadHandler = new UploadHandlerRaw(chunkData);
-				www.downloadHandler = new DownloadHandlerBuffer();
-				www.SetRequestHeader("Content-Type", "application/octet-stream");
-				
-				// Monitor the upload progress and update the progress bar
-				www.SendWebRequest();
-
-				while (!www.isDone)
-				{
-					float progress = www.uploadProgress; // Get the upload progress (value between 0 and 1)
-
-					progressList[i] = progress;
-
-					//calculate total progress
-					float totalProgress = 0f;
-					foreach (float sprogress in progressList)
-					{
-						totalProgress += sprogress;
-					}
-					
-					UploadProgressBar.fillAmount = totalProgress / totalChunks;
-
-					UploadProgressLabel.text = (totalProgress / totalChunks * 100f).ToString("F0") + "%";
-
-					yield return null; // Yield to the next frame
-				}
-
-				if (www.result != UnityWebRequest.Result.Success)
-				{
-					UploadPanel.SetActive(false);
-					Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FAILED"), www.error + "\nWould you like to retry?", OnClickUploadReplay, null);
-					Debug.LogError("Replay upload failed: " + www.error);
-					yield break;
-				}
-				else
-				{
-					Dictionary<string, object> json = (Dictionary<string, object>)Json.Deserialize(www.downloadHandler.text);
-					genid = (string)json["gen_id"];
-					Debug.Log("Replay chunk " + (i + 1) + " uploaded, given genid: " + genid);
-
-				}
-
-			}
-		}
-
-		Debug.Log("All chunks uploaded");
-
-		//after all chunks are uploaded, send get request to get the url
-		using (UnityWebRequest www = UnityWebRequest.Get(domain + "upload" + args + genid + "&metadata=" + EveryplayController.Instance.Metadata))
-		{
-			www.method = "GET";
-			
-			yield return www.SendWebRequest();
-
-			UploadPanel.SetActive(false);
-
-			if (www.result != UnityWebRequest.Result.Success)
-			{
-				Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FAILED"), www.error +"\n Would you like to retry?", OnClickUploadReplay, null);
-				Debug.LogError("Replay upload failed: " + www.error);
-				yield break;
-			}
-			else
-			{
-				UploadReplayButton.SetActive(false);
-				Dictionary<string, object> json = (Dictionary<string, object>)Json.Deserialize(www.downloadHandler.text);
-				videourl = (string)json["url"];
-				Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!COMPLETE"), "Your replay has been uploaded to cardwarskingdom.com.\nWould you like to view it?", OpenReplay, null); 
-				Debug.Log("Replay uploaded successfully");
-				
-			}
-		}
-
-		EveryplayController.Instance.DeleteAllRecordings();
-		Singleton<BusyIconPanelController>.Instance.Hide();
-		UICamera.ForceUnlockInput();
-	}
-
-	string videourl;
-
-	void OpenReplay()
-	{
-		Application.OpenURL(videourl);
-	}
-
 	public void OnClickContinue()
 	{
-		//delete the replay file
-		EveryplayController.Instance.DeleteAllRecordings();
 		Singleton<SLOTMusic>.Instance.StopMusic(0.5f);
 		Singleton<MultiplayerMessageHandler>.Instance.LeaveGame();
 		Singleton<ScreenFadeController>.Instance.ShowLoadScreen(delegate

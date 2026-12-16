@@ -178,8 +178,6 @@ public class PlayerSaveData
 
 	public bool TownTiltCam;
 
-	public bool EveryPlayEnabled;
-
 	public List<BattleHistory> BattleHistoryList = new List<BattleHistory>();
 
 	public int PvpSpecialDomainNumber;

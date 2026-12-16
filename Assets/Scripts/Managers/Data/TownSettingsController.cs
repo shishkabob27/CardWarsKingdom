@@ -11,7 +11,6 @@ public class TownSettingsController : Singleton<TownSettingsController>
 		Music,
 		SFX,
 		CameraTilt,
-		Replays,
 		Language
 	}
 
@@ -250,7 +249,6 @@ public class TownSettingsController : Singleton<TownSettingsController>
 		}
 		Singleton<HelpScreenController>.Instance.Populate();
 		mTiltCam = Singleton<PlayerInfoScript>.Instance.SaveData.TownTiltCam;
-		mReplays = Singleton<PlayerInfoScript>.Instance.SaveData.EveryPlayEnabled;
 		mMusicVol = Singleton<SLOTAudioManager>.Instance.musicVolume;
 		mSoundVol = Singleton<SLOTAudioManager>.Instance.soundVolume;
 		if (mTiltCam)
@@ -260,14 +258,6 @@ public class TownSettingsController : Singleton<TownSettingsController>
 		else
 		{
 			ToggleTiltCamOff();
-		}
-		if (mReplays)
-		{
-			ToggleReplaysOn();
-		}
-		else
-		{
-			ToggleReplaysOff();
 		}
 		if (mMusicVol > 0f)
 		{
@@ -433,24 +423,6 @@ public class TownSettingsController : Singleton<TownSettingsController>
 		TiltCamButtonOn.SetActive(true);
 		KPIOption(OptionTypeKPI.CameraTilt, "Off");
 		PlayerPrefs.SetInt("EnableTiltCam", 0);
-	}
-
-	public void ToggleReplaysOn()
-	{
-		ReplaysButtonOn.SetActive(false);
-		ReplaysButtonOff.SetActive(true);
-		KPIOption(OptionTypeKPI.Replays, "On");
-		Singleton<PlayerInfoScript>.Instance.SaveData.EveryPlayEnabled = true;
-		Singleton<PlayerInfoScript>.Instance.Save();
-	}
-
-	public void ToggleReplaysOff()
-	{
-		ReplaysButtonOff.SetActive(false);
-		ReplaysButtonOn.SetActive(true);
-		KPIOption(OptionTypeKPI.Replays, "Off");
-		Singleton<PlayerInfoScript>.Instance.SaveData.EveryPlayEnabled = false;
-		Singleton<PlayerInfoScript>.Instance.Save();
 	}
 
 	private string GetLinkPrivacy()
