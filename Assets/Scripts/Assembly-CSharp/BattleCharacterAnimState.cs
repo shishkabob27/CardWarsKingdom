@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using DarkTonic.MasterAudio;
-using JsonFx.Json;
 using UnityEngine;
 
 public class BattleCharacterAnimState : MonoBehaviour
@@ -384,21 +383,10 @@ public class BattleCharacterAnimState : MonoBehaviour
 		mCharacterFaceAnimPrefx = anim.runtimeAnimatorController.name;
 		CharAnimType startAnimType = CharAnimType.Idle;
 		mCurrentFacialFrame = "0.0";
-		string filePath = "CharacterFaceAnim/" + mCharacterFaceAnimPrefx + "_" + animName + ".json";
-		string appliedFilePath = SessionManager.Instance.GetStreamingAssetsPath(filePath);
-		WWW www = new WWW(appliedFilePath);
-		while (!www.isDone)
+		Dictionary<string, object>[] data = SQUtils.ReadJSONData(mCharacterFaceAnimPrefx + "_" + animName + ".json", "CharacterFaceAnim");
+		yield return null;
+		if (data != null)
 		{
-			yield return null;
-		}
-		string json = www.text;
-		if (!string.IsNullOrEmpty(json))
-		{
-			Dictionary<string, object>[] data = JsonReader.Deserialize<Dictionary<string, object>[]>(json);
-			if (data != null || data.Count() > 0)
-			{
-				yield return null;
-			}
 			float startTime = float.Parse((string)data[0]["time"], CultureInfo.InvariantCulture);
 			float prevTime = startTime;
 			mCurrentFacialName = mCharacterFaceAnimPrefx + "_" + animName;
@@ -454,12 +442,11 @@ public class BattleCharacterAnimState : MonoBehaviour
 	private void SetFaceIdle(string faceAnimName)
 	{
 		mCurrentFacialName = faceAnimName;
-		string path = Path.Combine(Application.streamingAssetsPath, "CharacterFaceAnim/" + faceAnimName + ".json");
-		if (!File.Exists(path))
+		Dictionary<string, object>[] array = SQUtils.ReadJSONData(faceAnimName + ".json", "CharacterFaceAnim");
+		if (array == null)
 		{
 			return;
 		}
-		Dictionary<string, object>[] array = SQUtils.ReadJSONData(faceAnimName + ".json", "CharacterFaceAnim");
 		bool flag = false;
 		bool flag2 = false;
 		Dictionary<string, object>[] array2 = array;

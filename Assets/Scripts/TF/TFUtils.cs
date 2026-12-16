@@ -572,16 +572,6 @@ public class TFUtils
 		return GetStreamingAssetsPath() + Path.DirectorySeparatorChar + fileName;
 	}
 
-	public static string GetJsonFileContent(string filename)
-	{
-		string streamingAssetsFile = GetStreamingAssetsFile(filename);
-		if (streamingAssetsFile.Contains("://"))
-		{
-			return GetAndroidFileContents(streamingAssetsFile);
-		}
-		return File.ReadAllText(streamingAssetsFile);
-	}
-
 	public static string GetJsonLocalContent(string filename)
 	{
 		if (filename.Contains("://"))
