@@ -50,12 +50,12 @@ public static class NGUITools
 		{
 			TextEditor textEditor = new TextEditor();
 			textEditor.Paste();
-			return textEditor.content.text;
+			return textEditor.text;
 		}
 		set
 		{
 			TextEditor textEditor = new TextEditor();
-			textEditor.content = new GUIContent(value);
+			textEditor.text = value;
 			textEditor.OnFocus();
 			textEditor.Copy();
 		}
