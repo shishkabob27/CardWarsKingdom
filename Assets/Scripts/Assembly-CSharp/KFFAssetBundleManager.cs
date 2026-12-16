@@ -83,10 +83,12 @@ public class KFFAssetBundleManager : Singleton<KFFAssetBundleManager>
 			yield return StartCoroutine(LoadMainManifest(basePlatformURL2));
 			if (mainManifest != null)
 			{
+#if !UNITY_WEBGL // Caching does not exist in WebGL players
 				while (!Caching.ready)
 				{
 					yield return null;
 				}
+#endif
 				Hash128 hash = mainManifest.GetAssetBundleHash(assetBundleName);
 				string url = basePlatformURL2 + assetBundleName.ToLower();
 				WWW www = (activeWWW = WWW.LoadFromCacheOrDownload(url, hash, 0u));

@@ -304,7 +304,7 @@ public class AllyListController : MonoBehaviour
 	{
 		EnterInviteIdHideTween.Play();
 		mInviteBlockerUp = false;
-		mInvitingID = InviteInputLabel.text;
+		mInvitingID = InviteInputLabel.text.Trim();
 		string internalID = Singleton<PlayerInfoScript>.Instance.ConvertFormattedPlayerCodeToInternal(mInvitingID);
 		InviteInputObject.value = null;
 		InviteInputLabel.text = string.Empty;
@@ -332,7 +332,8 @@ public class AllyListController : MonoBehaviour
 
 	private bool IsValidPlayerID(string text)
 	{
-		Regex regex = new Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+		// 123-456, or the UUID that older accounts still have
+		Regex regex = new Regex("^([0-9]{3}-[0-9]{3}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$");
 		return regex.IsMatch(text);
     }
 

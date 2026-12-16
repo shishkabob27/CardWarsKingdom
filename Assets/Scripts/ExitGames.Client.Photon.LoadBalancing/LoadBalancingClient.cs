@@ -300,12 +300,12 @@ namespace ExitGames.Client.Photon.LoadBalancing
 
 		public string CloudRegion { get; private set; }
 
-		public LoadBalancingClient(ConnectionProtocol protocol = ConnectionProtocol.Udp)
+		public LoadBalancingClient(ConnectionProtocol protocol = PhotonPeer.DefaultProtocol)
 		{
 			loadBalancingPeer = new LoadBalancingPeer(this, protocol);
 		}
 
-		public LoadBalancingClient(string masterAddress, string appId, string gameVersion, ConnectionProtocol protocol = ConnectionProtocol.Udp)
+		public LoadBalancingClient(string masterAddress, string appId, string gameVersion, ConnectionProtocol protocol = PhotonPeer.DefaultProtocol)
 			: this(protocol)
 		{
 			MasterServerAddress = masterAddress;
@@ -1029,7 +1029,12 @@ namespace ExitGames.Client.Photon.LoadBalancing
 					}
 					Server = ServerConnection.MasterServer;
 				}
-				loadBalancingPeer.EstablishEncryption();
+				// wss is encrypted already, and the server hangs up on clients that try to add their own
+				bool isSecure = loadBalancingPeer.UsedProtocol == ConnectionProtocol.WebSocketSecure;
+				if (!isSecure)
+				{
+					loadBalancingPeer.EstablishEncryption();
+				}
 				if (IsAuthorizeSecretAvailable)
 				{
 					didAuthenticate = loadBalancingPeer.OpAuthenticate(AppId, AppVersion, AuthValues, CloudRegion, requestLobbyStatistics);
@@ -1041,6 +1046,10 @@ namespace ExitGames.Client.Photon.LoadBalancing
 					{
 						DebugReturn(DebugLevel.ERROR, "Error calling OpAuthenticateWithToken! Check log output, AuthValues and if you're connected. State: " + State);
 					}
+				}
+				if (isSecure)
+				{
+					goto case StatusCode.EncryptionEstablished;
 				}
 				break;
 			case StatusCode.EncryptionEstablished:

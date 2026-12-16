@@ -68,8 +68,10 @@ public class SQWebFileServer : TFWebFileServer
 	public void SetPlayerInfo(Player player)
 	{
 		eTagFile = player.CacheFile("lastETag");
-		string arg = string.Format("{0}/{1}", SQSettings.SERVER_URL, "persist");
-		serverVersionUri = string.Format("{0}/{1}/version.txt", SQSettings.SERVER_URL, "static");
+		// SERVER_URL ends in a slash, and browsers reject the redirect a double one can cause
+		string server = SQSettings.SERVER_URL.TrimEnd('/');
+		string arg = string.Format("{0}/{1}", server, "persist");
+		serverVersionUri = string.Format("{0}/{1}/version.txt", server, "static");
 		playerGameUri = string.Format("{0}/game", arg);
 		messageUri = string.Format("{0}/messages_get", arg);
 		messagesListUri = string.Format("{0}/messages_received_ids", arg);

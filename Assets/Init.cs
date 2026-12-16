@@ -10,6 +10,10 @@ public class Init : MonoBehaviour {
 		if (Application.isMobilePlatform) Application.targetFrameRate = 60;
 		CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 		CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+
+        #if UNITY_WEBGL && !UNITY_EDITOR
+        Proceed();
+        #endif
 	}
 	
 	// Update is called once per frame
