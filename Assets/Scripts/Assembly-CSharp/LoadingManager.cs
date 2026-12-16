@@ -40,8 +40,8 @@ public class LoadingManager : Singleton<LoadingManager>
 
 			if (www.result != UnityWebRequest.Result.Success)
 			{
-				Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FAILED"), "Database was not fetched correctly, please restart the game." , Application.Quit, null);
-				Debug.LogError("Blueprint download failed: " + www.responseCode);
+				Debug.LogError("Blueprint download failed: " + www.url + " " + www.responseCode + " " + www.error);
+				yield return StartCoroutine(ShowFetchFailedCo("Database was not fetched correctly, please restart the game."));
 				yield break;
 			}
 
@@ -59,12 +59,21 @@ public class LoadingManager : Singleton<LoadingManager>
 			{
 				Debug.LogError("Blueprint sanity check failed");
 				OnFinishedCallback = null;
-				Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FAILED"), "Database was not fetched correctly" , Application.Quit, null);
+				yield return StartCoroutine(ShowFetchFailedCo("Database was not fetched correctly"));
 				yield break;
 			}
 
 			AddAllDataManagers();
 		}
+	}
+
+	IEnumerator ShowFetchFailedCo(string body)
+	{
+		while (Singleton<SimplePopupController>.Instance == null)
+		{
+			yield return null;
+		}
+		Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FAILED"), body, Application.Quit, null);
 	}
 
 	void AddAllDataManagers()
