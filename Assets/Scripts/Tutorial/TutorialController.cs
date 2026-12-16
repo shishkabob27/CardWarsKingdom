@@ -1686,7 +1686,7 @@ public class TutorialController : Singleton<TutorialController>
 		}
 		if (mDisplayedState.VOEvent != null)
 		{
-			Singleton<SLOTAudioManager>.Instance.PlaySound("vo/tutorial/" + mDisplayedState.VOEvent, false, SLOTAudioManager.AudioType.VO);
+			Singleton<SLOTAudioManager>.Instance.PlaySound(mDisplayedState.VOEvent);
 		}
 		if (mDisplayedState.DragDirection() != 0)
 		{

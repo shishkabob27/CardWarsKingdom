@@ -495,13 +495,13 @@ namespace DarkTonic.MasterAudio
 
 		private bool _warming;
 
-		private static readonly Dictionary<string, AudioGroupInfo> AudioSourcesBySoundType = new Dictionary<string, AudioGroupInfo>();
+		private static readonly Dictionary<string, AudioGroupInfo> AudioSourcesBySoundType = new Dictionary<string, AudioGroupInfo>(StringComparer.OrdinalIgnoreCase);
 
-		private static Dictionary<string, List<int>> _randomizer = new Dictionary<string, List<int>>();
+		private static Dictionary<string, List<int>> _randomizer = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
 
-		private static Dictionary<string, List<int>> _randomizerLeftovers = new Dictionary<string, List<int>>();
+		private static Dictionary<string, List<int>> _randomizerLeftovers = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
 
-		private static Dictionary<string, List<int>> _clipsPlayedBySoundTypeOldestFirst = new Dictionary<string, List<int>>();
+		private static Dictionary<string, List<int>> _clipsPlayedBySoundTypeOldestFirst = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
 
 		private static readonly List<MasterAudioGroup> SoloedGroups = new List<MasterAudioGroup>();
 
@@ -1106,9 +1106,9 @@ namespace DarkTonic.MasterAudio
 				UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
 			}
 			List<int> list2 = new List<int>();
-			_randomizer = new Dictionary<string, List<int>>();
-			_randomizerLeftovers = new Dictionary<string, List<int>>();
-			_clipsPlayedBySoundTypeOldestFirst = new Dictionary<string, List<int>>();
+			_randomizer = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+			_randomizerLeftovers = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+			_clipsPlayedBySoundTypeOldestFirst = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
 			string text = string.Empty;
 			List<SoundGroupVariation> list3 = new List<SoundGroupVariation>();
 			_groupsToRemove = new List<string>(Trans.childCount);
