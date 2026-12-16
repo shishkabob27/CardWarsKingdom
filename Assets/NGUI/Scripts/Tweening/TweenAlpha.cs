@@ -50,11 +50,16 @@ public class TweenAlpha : UITweener
 	{
 		get
 		{
-			return cachedRect.alpha;
+			UIRect rect = cachedRect;
+			return (!(rect != null)) ? 1f : rect.alpha;
 		}
 		set
 		{
-			cachedRect.alpha = value;
+			UIRect rect = cachedRect;
+			if (rect != null)
+			{
+				rect.alpha = value;
+			}
 		}
 	}
 

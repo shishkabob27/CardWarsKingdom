@@ -126,6 +126,11 @@ public class UITweenController : MonoBehaviour
 		UITweener[] array4 = mTweens;
 		foreach (UITweener uITweener in array4)
 		{
+			// Some scene tweens have no target assigned, and targets can be destroyed at runtime
+			if (uITweener.target == null)
+			{
+				continue;
+			}
 			NGUITools.SetActive(uITweener.target.gameObject, true);
 			if (ResetOnPlay)
 			{
