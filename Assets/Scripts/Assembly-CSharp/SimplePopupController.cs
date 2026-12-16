@@ -81,6 +81,12 @@ public class SimplePopupController : Singleton<SimplePopupController>
 		{
 			base.gameObject.ChangeLayer(LayerMask.NameToLayer("TopGUI"));
 		}
+
+		UIWidget yes = YesButton.GetComponent<UIWidget>();
+		UIWidget no = NoButton.GetComponent<UIWidget>();
+		no.topAnchor.Set(yes.topAnchor.target, yes.topAnchor.relative, yes.topAnchor.absolute);
+		no.bottomAnchor.Set(yes.bottomAnchor.target, yes.bottomAnchor.relative, yes.bottomAnchor.absolute);
+		no.ResetAnchors();
 	}
 
 	private void OnEnable()

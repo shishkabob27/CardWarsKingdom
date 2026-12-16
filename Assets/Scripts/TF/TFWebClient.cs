@@ -46,6 +46,8 @@ public class TFWebClient : WebClient
 		httpWebRequest.Headers.Add("version", Application.version);
 		httpWebRequest.Headers.Add("platform", Application.platform.ToString());
 		if (PlayerInfoScript.Instance != null) httpWebRequest.Headers.Add("player-id", PlayerInfoScript.Instance.GetPlayerCode());
+		string auth = GuestAuth.AuthHeaderFor(address);
+		if (auth != null) httpWebRequest.Headers["Authorization"] = auth;
 		ServicePoint servicePoint = ServicePointManager.FindServicePoint(address);
 		servicePoint.Expect100Continue = false;
 		servicePoint.ConnectionLimit = _maxConnections;

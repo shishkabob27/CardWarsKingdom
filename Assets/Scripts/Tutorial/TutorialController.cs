@@ -1847,14 +1847,7 @@ public class TutorialController : Singleton<TutorialController>
 
 	private void FacebookLogin()
 	{
-		if (!FBUtil.IsSupportedPlatform() || Singleton<PlayerInfoScript>.Instance.IsFacebookLogin() || !Singleton<PlayerInfoScript>.Instance.IsPastAgeGate(MiscParams.fbAgeGate))
-		{
-			AdvanceTutorialState();
-		}
-		else
-		{
-			Singleton<SimplePopupController>.Instance.ShowFacebookLoginPrompt(ConfirmFacebookLogin, DeclineFacebookLogin);
-		}
+		AdvanceTutorialState();
 	}
 
 	private void ConfirmFacebookLogin()

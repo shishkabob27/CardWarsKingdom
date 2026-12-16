@@ -694,6 +694,7 @@ public class MultiplayerMessageHandler : Singleton<MultiplayerMessageHandler>
 
 			www.SetRequestHeader("Content-Type", "application/json");
 			www.SetRequestHeader("player-id", Singleton<PlayerInfoScript>.Instance.GetPlayerCode());
+			www.SetRequestHeader("Authorization", GuestAuth.AuthHeaderFor(www.uri));
 			try
 			{
 				www.SetRequestHeader("match-id", Singleton<PlayerInfoScript>.Instance.PvPData.OpponentID + "_" + UnityExtensions.UnixTimestamp(DateTime.UtcNow));

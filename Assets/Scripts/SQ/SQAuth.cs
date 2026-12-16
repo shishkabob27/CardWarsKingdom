@@ -16,8 +16,6 @@ public class SQAuth
 
 	private const string AUTH_REQUEST = "authRequest";
 
-	private const string DO_GC_AUTH = "do_gc_auth";
-
 	private const string SETTINGS = "settings";
 
 	public static bool g_reassignID;
@@ -97,7 +95,7 @@ public class SQAuth
 			}
 			else
 			{
-				AuthFromGameCenter(session, TFUtils.FacebookID, TFUtils.FacebookID, callback);
+				AuthAsGuest(session, TFUtils.FacebookID, callback);
 			}
 			session.Username = TFUtils.FacebookID;
 			return;
@@ -110,7 +108,7 @@ public class SQAuth
 			}
 			else
 			{
-				AuthFromGameCenter(session, TFUtils.FacebookID, TFUtils.FacebookID, callback);
+				AuthAsGuest(session, TFUtils.FacebookID, callback);
 			}
 			session.Username = TFUtils.FacebookID;
 		}
@@ -122,15 +120,10 @@ public class SQAuth
 		session.Server.FbLogin(playerId, accessToken, expDate, currentNonce, callback);
 	}
 
-	private void AuthFromGameCenter(Session session, string playerId, string alias, TFServer.JsonResponseHandler callback)
+	private void AuthAsGuest(Session session, string playerId, TFServer.JsonResponseHandler callback)
 	{
-		Debug.Log("attempting gc auth to TF");
-		session.Server.GcLogin(playerId, alias, currentNonce, callback);
-	}
-
-	private void DoLoginIOS(Session session, bool doFacebookAuth, string fbAccessToken, bool doGcAuth, TFServer.JsonResponseHandler callback)
-	{
-		throw new InvalidOperationException("Unsupported platform for iOS login");
+		Debug.Log("attempting guest auth to TF");
+		session.Server.GuestLogin(playerId, currentNonce, callback);
 	}
 
 	private void DoLoginAndroid(bool doFacebookAuth, Session session, string fbAccessToken, TFServer.JsonResponseHandler callback)
@@ -141,7 +134,7 @@ public class SQAuth
 		}
 		else
 		{
-			AuthFromGameCenter(session, TFUtils.FacebookID, TFUtils.FacebookID, callback);
+			AuthAsGuest(session, TFUtils.FacebookID, callback);
 		}
 		session.Username = TFUtils.FacebookID;
 	}

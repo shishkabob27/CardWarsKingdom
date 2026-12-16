@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Multiplayer;
 using UnityEngine;
@@ -117,6 +118,109 @@ public class TownSettingsController : Singleton<TownSettingsController>
 		UpdateLangListPosition();
 	}
 
+	public void OnClickTransfer()
+	{
+		Singleton<SimplePopupController>.Instance.ShowPrompt("Link Device", "Play this account on another device too. Get a code here, then enter it on the other device. Your account and save stay on this device.", delegate
+		{
+			StartCoroutine(GetTransferCodeCo());
+		}, delegate
+		{
+			StartCoroutine(EnterTransferCodeCo());
+		}, "Get Code", "Enter Code");
+	}
+
+	private IEnumerator GetTransferCodeCo()
+	{
+		Dictionary<string, object> result = null;
+		Singleton<BusyIconPanelController>.Instance.Show();
+		// The other device loads whatever the server has, so get the latest save there first.
+		bool? saved = null;
+		Singleton<PlayerInfoScript>.Instance.Save(delegate(bool success)
+		{
+			saved = success;
+		});
+		while (!saved.HasValue)
+		{
+			yield return null;
+		}
+		if (saved.Value)
+		{
+			SessionManager.Instance.theSession.Server.GetTransferCode((data, status) => result = data);
+			while (result == null)
+			{
+				yield return null;
+			}
+		}
+		Singleton<BusyIconPanelController>.Instance.Hide();
+		if (result == null || !result.ContainsKey("code"))
+		{
+			Singleton<SimplePopupController>.Instance.ShowMessage(string.Empty, KFFLocalization.Get("!!SERVER_ERROR_MESSAGE"), true);
+			yield break;
+		}
+		Singleton<SimplePopupController>.Instance.ShowMessage((string)result["code"], "Enter this code on your other device within 15 minutes. Your save stays on this device too. Don't share the code: anyone who enters it can play on this account.");
+	}
+
+	private IEnumerator EnterTransferCodeCo()
+	{
+		SimplePopupController popup = Singleton<SimplePopupController>.Instance;
+		bool? confirmed = null;
+		yield return null;
+		popup.ShowInput("Enter Code", delegate
+		{
+			confirmed = true;
+		}, delegate
+		{
+			confirmed = false;
+		});
+		while (!confirmed.HasValue)
+		{
+			yield return null;
+		}
+		string code = popup.GetInputValue();
+		if (!confirmed.Value || code.Length == 0)
+		{
+			yield break;
+		}
+		confirmed = null;
+		popup.ShowPrompt(string.Empty, "This device will switch to the other account. You won't be able to get back to the account that's on it now, unless another device also has it.", delegate
+		{
+			confirmed = true;
+		}, delegate
+		{
+			confirmed = false;
+		}, "Switch", "Cancel");
+		while (!confirmed.HasValue)
+		{
+			yield return null;
+		}
+		if (!confirmed.Value)
+		{
+			yield break;
+		}
+		Dictionary<string, object> result = null;
+		Singleton<BusyIconPanelController>.Instance.Show();
+		Session session = SessionManager.Instance.theSession;
+		session.Server.RedeemTransferCode(code, (data, status) => result = data);
+		while (result == null)
+		{
+			yield return null;
+		}
+		Singleton<BusyIconPanelController>.Instance.Hide();
+		if (session.Server.IsNetworkError(result))
+		{
+			popup.ShowMessage(string.Empty, KFFLocalization.Get("!!SERVER_ERROR_MESSAGE"), true);
+		}
+		else if (!(bool)result["success"])
+		{
+			popup.ShowMessage(string.Empty, "That code is wrong or has expired.", true);
+		}
+		else
+		{
+			Singleton<ChatManager>.Instance.EndChat();
+			session.ReloadGame();
+		}
+	}
+
 	private void OnApplicationPause(bool pauseStatus)
 	{
 	}
@@ -139,15 +243,6 @@ public class TownSettingsController : Singleton<TownSettingsController>
 		if (SettlementsButton != null)
 		{
 			SettlementsButton.SetActive(false);
-		}
-		//only allow facebook button on supported platforms
-		if (FBUtil.IsSupportedPlatform())
-		{
-			FacebookButton.SetActive(Singleton<PlayerInfoScript>.Instance.IsPastAgeGate(MiscParams.fbAgeGate));
-		}
-		else
-		{
-			FacebookButton.SetActive(false);
 		}
 		if (ButtonsParent != null)
 		{
@@ -248,38 +343,11 @@ public class TownSettingsController : Singleton<TownSettingsController>
 		PlayerInfoScript instance = Singleton<PlayerInfoScript>.Instance;
 		PlayerID.text = instance.GetFormattedPlayerCode();
 		PlayerName.text = instance.GetPlayerName();
-		ButtonConnectLabel.text = KFFLocalization.Get((!instance.IsFacebookLogin()) ? "!!FB_CONNECT_BUTTON" : "!!FB_LOGOUT");
 	}
 
 	public void OnClickCustomize()
 	{
 		Singleton<PlayerCustomizationController>.Instance.ShowDefault();
-	}
-
-	public void OnClickFacebook()
-	{
-		PlayerInfoScript pInfo = Singleton<PlayerInfoScript>.Instance;
-		pInfo.Save();
-		if (!pInfo.IsFacebookLogin())
-		{
-			Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FB_CONNECT_TITLE"), KFFLocalization.Get("!!FB_CONNECT_PROMPT"), delegate
-			{
-				pInfo.FB_Connect();
-				Singleton<ChatManager>.Instance.EndChat();
-			}, delegate
-			{
-			});
-		}
-		else
-		{
-			Singleton<SimplePopupController>.Instance.ShowPrompt(KFFLocalization.Get("!!FB_LOGOUT_TITLE"), KFFLocalization.Get("!!FB_LOGOUT_PROMPT"), delegate
-			{
-				pInfo.FB_Logout();
-				Singleton<ChatManager>.Instance.EndChat();
-			}, delegate
-			{
-			});
-		}
 	}
 
 	public void OnClickUnblockPlayers()

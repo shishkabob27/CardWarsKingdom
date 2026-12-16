@@ -312,6 +312,7 @@ public class Upsight
 		request.SetRequestHeader("event-type", type);
 		request.SetRequestHeader("event-action", eventName);
 		request.SetRequestHeader("player-id", Singleton<PlayerInfoScript>.Instance.GetPlayerCode());
+		request.SetRequestHeader("Authorization", GuestAuth.AuthHeaderFor(request.uri));
 		request.SendWebRequest();
 
 		Debug.Log("Upsight: Request sent");
